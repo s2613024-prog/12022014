@@ -1,0 +1,3303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GLITCH_WORLD // v0.9a</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-void: #020104;
+            --cyan: #00f5ff;
+            --magenta: #ff007f;
+            --acid: #00ff9d;
+            --gold: #ffd500;
+            --horror-red: #ff0a2b;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-void);
+            color: #e2e8f0;
+            font-family: 'JetBrains Mono', monospace;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        /* CRT Aperture Grille & Scanline Overlay */
+        .crt-overlay {
+            pointer-events: none;
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.28) 50%
+            ), linear-gradient(
+                90deg,
+                rgba(255, 0, 0, 0.04),
+                rgba(0, 255, 0, 0.015),
+                rgba(0, 0, 255, 0.04)
+            );
+            background-size: 100% 3px, 6px 100%;
+        }
+
+        .crt-vignette {
+            pointer-events: none;
+            position: fixed;
+            inset: 0;
+            z-index: 41;
+            box-shadow: inset 0 0 180px rgba(0, 0, 0, 0.98), inset 0 0 45px rgba(180, 0, 20, 0.25);
+        }
+
+        /* Glitch Title Animation */
+        .glitch-text {
+            font-family: 'Orbitron', sans-serif;
+            position: relative;
+            color: #fff;
+            text-shadow: 0.06em 0 0 rgba(255, 0, 127, 0.9),
+                        -0.06em -0.025em 0 rgba(0, 245, 255, 0.9),
+                        0 0 28px rgba(0, 245, 255, 0.45);
+            animation: glitch-skew 2.8s infinite linear alternate-reverse;
+        }
+
+        .glitch-text::before,
+        .glitch-text::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .glitch-text::before {
+            left: 2px;
+            text-shadow: -2px 0 var(--magenta);
+            clip: rect(44px, 900px, 56px, 0);
+            animation: glitch-anim 5s infinite linear alternate-reverse;
+        }
+
+        .glitch-text::after {
+            left: -2px;
+            text-shadow: -2px 0 var(--cyan);
+            clip: rect(44px, 900px, 56px, 0);
+            animation: glitch-anim2 3.5s infinite linear alternate-reverse;
+        }
+
+        @keyframes glitch-anim {
+            0% { clip: rect(12px, 9999px, 28px, 0); transform: skew(0.4deg); }
+            20% { clip: rect(64px, 9999px, 78px, 0); transform: skew(-0.6deg); }
+            40% { clip: rect(8px, 9999px, 19px, 0); transform: skew(0.2deg); }
+            60% { clip: rect(42px, 9999px, 55px, 0); transform: skew(-0.8deg); }
+            80% { clip: rect(24px, 9999px, 40px, 0); transform: skew(0.5deg); }
+            100% { clip: rect(70px, 9999px, 88px, 0); transform: skew(-0.3deg); }
+        }
+
+        @keyframes glitch-anim2 {
+            0% { clip: rect(58px, 9999px, 72px, 0); transform: skew(-0.5deg); }
+            25% { clip: rect(15px, 9999px, 31px, 0); transform: skew(0.7deg); }
+            50% { clip: rect(48px, 9999px, 62px, 0); transform: skew(-0.2deg); }
+            75% { clip: rect(4px, 9999px, 18px, 0); transform: skew(0.4deg); }
+            100% { clip: rect(36px, 9999px, 50px, 0); transform: skew(-0.6deg); }
+        }
+
+        @keyframes glitch-skew {
+            0%, 92%, 100% { transform: skew(0deg); }
+            94% { transform: skew(3deg); }
+            96% { transform: skew(-4deg); }
+            98% { transform: skew(1deg); }
+        }
+
+        /* Cyber Buttons */
+        .cyber-btn {
+            position: relative;
+            background: rgba(8, 12, 24, 0.9);
+            border: 1px solid rgba(0, 245, 255, 0.55);
+            box-shadow: 0 0 18px rgba(0, 245, 255, 0.2), inset 0 0 12px rgba(0, 245, 255, 0.12);
+            transition: all 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+            clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+        }
+
+        .cyber-btn:hover {
+            border-color: var(--cyan);
+            background: rgba(0, 245, 255, 0.18);
+            box-shadow: 0 0 28px rgba(0, 245, 255, 0.55), -4px 0 0 var(--magenta), 4px 0 0 var(--cyan);
+            transform: translateY(-2px);
+        }
+
+        .cyber-btn:active {
+            transform: translateY(1px);
+        }
+
+        .cyber-btn-magenta {
+            border-color: rgba(255, 0, 127, 0.6);
+            box-shadow: 0 0 18px rgba(255, 0, 127, 0.22), inset 0 0 12px rgba(255, 0, 127, 0.12);
+        }
+
+        .cyber-btn-magenta:hover {
+            border-color: var(--magenta);
+            background: rgba(255, 0, 127, 0.22);
+            box-shadow: 0 0 28px rgba(255, 0, 127, 0.55), -4px 0 0 var(--cyan), 4px 0 0 var(--magenta);
+        }
+
+        /* Visualizer Bars */
+        .viz-bar {
+            width: 3px;
+            background: #00f5ff;
+            border-radius: 1px;
+            transition: height 0.08s ease, background-color 0.2s ease;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Custom Scrollbar for level select */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #070912;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #00f3ff55;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden bg-[#05050a]">
+
+    <!-- CRT Scanlines & Vignette -->
+    <div class="crt-overlay"></div>
+    <div class="crt-vignette"></div>
+
+    <!-- Main Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- 3D Cinematic Story Canvas -->
+    <canvas id="story3dCanvas" class="hidden fixed inset-0 z-20 w-full h-full"></canvas>
+
+    <!-- STORY CUTSCENE OVERLAY -->
+    <div id="story-overlay" class="hidden fixed inset-0 z-30 flex flex-col justify-between pointer-events-none">
+        <!-- Top Letterbox Bar & Video Timeline -->
+        <div class="w-full bg-black/95 border-b border-rose-600/50 px-5 sm:px-10 py-3.5 pointer-events-auto shadow-[0_10px_30px_rgba(0,0,0,0.9)]">
+            <div class="flex items-center justify-between max-w-4xl mx-auto w-full mb-2">
+                <div class="flex items-center gap-2.5 text-xs font-bold text-rose-400 tracking-widest">
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
+                    <span id="story-chapter">3D_REC ● [00:00 / 02:00] // SCENE 01/12</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="btn-story-pause" class="cyber-btn px-3 py-1 text-xs font-extrabold text-cyan-300 tracking-wider">
+                        ⏸ PAUSE
+                    </button>
+                    <button id="btn-story-skip" class="cyber-btn cyber-btn-magenta px-3.5 py-1 text-xs font-extrabold text-fuchsia-300 tracking-wider">
+                        SKIP 3D VIDEO ⏭
+                    </button>
+                </div>
+            </div>
+            <!-- 120-Second (2-Minute) Video Scrub/Progress Bar -->
+            <div id="story-timeline-track" title="Click or drag anywhere on the timeline to scrub the 3D video" class="max-w-4xl mx-auto w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700 cursor-pointer relative group">
+                <div id="story-video-progress" class="h-full bg-gradient-to-r from-rose-600 via-fuchsia-500 to-cyan-400 transition-all duration-75 pointer-events-none" style="width: 0%;"></div>
+            </div>
+        </div>
+
+        <!-- Center Interactive 3D Camera Hint -->
+        <div class="mx-auto my-auto pointer-events-none opacity-65 text-[10px] sm:text-xs tracking-widest text-cyan-300 bg-black/50 border border-cyan-500/30 px-3 py-1 rounded-full backdrop-blur-sm">
+            🎥 3D_VIEWPORT ACTIVE // DRAG MOUSE OR TOUCH TO ORBIT 3D CAMERA
+        </div>
+
+        <!-- Bottom Letterbox Bar & Subtitles -->
+        <div class="w-full bg-black/95 border-t border-rose-600/50 px-5 sm:px-10 py-4 sm:py-6 pointer-events-auto shadow-[0_-10px_35px_rgba(0,0,0,0.95)]">
+            <div class="max-w-3xl mx-auto w-full">
+                <div class="flex items-center justify-between mb-1.5">
+                    <div id="story-speaker" class="text-[11px] font-black tracking-[0.25em] text-rose-500">THE OATH OF THE SHADOW CLAN</div>
+                    <div id="story-dots" class="flex items-center gap-1.5"></div>
+                </div>
+                <p id="story-text" class="text-sm sm:text-base text-slate-100 leading-relaxed min-h-[3.5rem] font-bold"></p>
+                <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2.5 border-t border-slate-800/80 text-[11px] text-slate-400">
+                    <span>AUTO-PLAYING 2-MIN 3D CINEMATIC // CLICK TIMELINE TO SEEK</span>
+                    <div class="flex items-center gap-2">
+                        <button id="btn-story-cam-reset" class="cyber-btn px-3 py-1.5 text-xs font-bold text-amber-300 tracking-wider">
+                            🎥 RESET CAM
+                        </button>
+                        <button id="btn-story-next" class="cyber-btn px-4 py-1.5 text-xs font-extrabold text-cyan-300 tracking-wider">
+                            NEXT SCENE ▶
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- HUD Overlay (Visible during gameplay) -->
+    <div id="hud" class="hidden fixed inset-x-0 top-0 z-30 p-3 sm:p-4 pointer-events-none flex flex-col gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 max-w-7xl mx-auto w-full">
+            <!-- Left: Sector, Audio Visualizer & Shards -->
+            <div class="flex items-center gap-3 bg-[#060913]/85 backdrop-blur-md border border-cyan-500/40 px-3.5 py-2 rounded-xl pointer-events-auto shadow-[0_0_20px_rgba(0,0,0,0.6)]">
+                <div id="audio-viz" class="flex items-end gap-[2px] h-5 w-5 pb-0.5" title="Synth Telemetry">
+                    <div class="viz-bar h-2"></div>
+                    <div class="viz-bar h-4"></div>
+                    <div class="viz-bar h-3"></div>
+                    <div class="viz-bar h-5"></div>
+                </div>
+                <div>
+                    <div class="text-[10px] uppercase tracking-widest text-cyan-400/80">ACTIVE_MEMORY</div>
+                    <div id="hud-sector" class="text-xs sm:text-sm font-bold text-white tracking-wider">SECTOR_01: BOOT_FAILURE</div>
+                </div>
+                <div class="h-7 w-[1px] bg-slate-700/80"></div>
+                <div class="flex items-center gap-1.5">
+                    <span class="inline-block w-2.5 h-2.5 rotate-45 bg-amber-400 shadow-[0_0_10px_#fbbf24]"></span>
+                    <span id="hud-shards" class="text-xs sm:text-sm font-extrabold text-amber-300">0 / 3</span>
+                </div>
+            </div>
+
+            <!-- Center: Reality Layer & Stability Meter -->
+            <div class="flex flex-col items-center bg-[#060913]/90 backdrop-blur-md border-2 border-rose-600/60 px-4 py-2 rounded-xl min-w-[230px] sm:min-w-[310px] shadow-[0_0_25px_rgba(220,38,38,0.35)]">
+                <div class="flex items-center justify-between w-full text-[11px] font-bold mb-1">
+                    <span id="hud-layer-label" class="text-cyan-400 tracking-wider">REALITY // LAYER_A [CYAN]</span>
+                    <span id="hud-stability-pct" class="text-slate-200">100%</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-700/90 p-[1px] relative">
+                    <div id="hud-stability-bar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 rounded-full transition-all duration-75 shadow-[0_0_10px_rgba(0,245,255,0.6)]" style="width: 100%;"></div>
+                </div>
+            </div>
+
+            <!-- Right: Stats & Quick Controls -->
+            <div class="flex items-center gap-2 bg-[#060913]/85 backdrop-blur-md border border-slate-700/80 px-3 py-1.5 rounded-xl pointer-events-auto shadow-[0_0_20px_rgba(0,0,0,0.6)]">
+                <div class="hidden md:flex items-center gap-3 text-xs mr-2">
+                    <span class="text-slate-400">GLITCHES: <b id="hud-glitches" class="text-fuchsia-400">0</b></span>
+                    <span class="text-slate-400">BLOOD_DROPS: <b id="hud-blood" class="text-rose-500">0</b></span>
+                </div>
+                <button id="btn-admin-toggle" title="Toggle Root Admin Console (`)" class="p-2 rounded-lg bg-fuchsia-950/90 hover:bg-fuchsia-800 text-fuchsia-300 border border-fuchsia-500/60 transition text-xs font-extrabold shadow-[0_0_12px_rgba(255,0,127,0.4)]">
+                    [ROOT_ADMIN]
+                </button>
+                <button id="btn-audio" title="Toggle Synth Audio" class="p-2 rounded-lg bg-slate-800/90 hover:bg-cyan-950 text-cyan-300 border border-cyan-500/40 transition text-xs font-bold">
+                    SFX: ON
+                </button>
+                <button id="btn-reset" title="Reset Sector (R)" class="p-2 rounded-lg bg-slate-800/90 hover:bg-amber-950 text-amber-300 border border-amber-500/40 transition text-xs font-bold">
+                    [R] RESET
+                </button>
+                <button id="btn-menu" title="Main Menu (ESC)" class="p-2 rounded-lg bg-slate-800/90 hover:bg-rose-950 text-rose-300 border border-rose-500/40 transition text-xs font-bold">
+                    MENU
+                </button>
+            </div>
+        </div>
+
+        <!-- Subtle In-World Hint Banner -->
+        <div id="hud-hint" class="mx-auto text-center text-xs sm:text-sm text-cyan-200/90 bg-[#060913]/75 border border-cyan-500/25 px-4 py-1 rounded-full backdrop-blur-md transition-opacity duration-300 shadow-lg">
+            [A/D] Move • [SPACE/W] Jump • [G / Right-Click] Reality Glitch • [SHIFT] Phase Dash • [`] ADMIN
+        </div>
+    </div>
+
+    <!-- ROOT_ADMIN // OVERRIDE CONSOLE -->
+    <div id="admin-panel" class="hidden fixed right-4 top-24 z-40 w-72 bg-[#070510]/95 backdrop-blur-xl border-2 border-fuchsia-500 rounded-2xl p-4 shadow-[0_0_40px_rgba(255,0,127,0.5)] text-xs">
+        <div class="flex items-center justify-between border-b border-fuchsia-500/40 pb-2 mb-3">
+            <span class="font-black text-fuchsia-400 tracking-widest flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-fuchsia-400 animate-ping"></span>
+                ROOT_ADMIN // 0xDEAD
+            </span>
+            <button id="btn-admin-close" class="text-slate-400 hover:text-white font-bold px-1.5">✕</button>
+        </div>
+
+        <div class="space-y-2">
+            <button id="adm-noclip" class="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-slate-900 hover:bg-cyan-950 border border-cyan-500/40 text-cyan-300 font-bold transition">
+                <span>FLY / NOCLIP [V]</span>
+                <span id="adm-noclip-state" class="text-slate-400">OFF</span>
+            </button>
+
+            <button id="adm-hyperglitch" class="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-slate-900 hover:bg-fuchsia-950 border border-fuchsia-500/40 text-fuchsia-300 font-bold transition">
+                <span>HYPER_GLITCH STORM</span>
+                <span id="adm-hyperglitch-state" class="text-emerald-400">ON</span>
+            </button>
+
+            <button id="adm-inf-stability" class="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-slate-900 hover:bg-emerald-950 border border-emerald-500/40 text-emerald-300 font-bold transition">
+                <span>INFINITE STABILITY</span>
+                <span id="adm-stability-state" class="text-emerald-400">ON</span>
+            </button>
+
+            <button id="adm-blood-tsunami" class="w-full text-left px-3 py-2 rounded-lg bg-rose-950/70 hover:bg-rose-900 border border-rose-500/50 text-rose-200 font-bold transition">
+                🩸 SPAWN BLOOD TSUNAMI
+            </button>
+
+            <button id="adm-corrupt-world" class="w-full text-left px-3 py-2 rounded-lg bg-amber-950/70 hover:bg-amber-900 border border-amber-500/50 text-amber-200 font-bold transition">
+                ⚡ SCRAMBLE REALITY BLOCKS
+            </button>
+
+            <div class="grid grid-cols-2 gap-2 pt-1">
+                <button id="adm-collect-all" class="px-2.5 py-2 rounded-lg bg-slate-900 hover:bg-amber-950 border border-amber-400/40 text-amber-300 font-bold transition">
+                    ★ ALL SHARDS
+                </button>
+                <button id="adm-skip-sector" class="px-2.5 py-2 rounded-lg bg-slate-900 hover:bg-emerald-950 border border-emerald-400/40 text-emerald-300 font-bold transition">
+                    ⏭ SKIP LEVEL
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN MENU OVERLAY -->
+    <div id="main-menu" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+        <div class="max-w-xl w-full bg-[#070914]/95 border border-cyan-500/50 rounded-2xl p-6 sm:p-8 shadow-[0_0_50px_rgba(0,245,255,0.2)] text-center">
+            <div class="text-xs font-bold tracking-[0.3em] text-rose-400 mb-2">SLAIN_SHINOBI // KERNEL_CORRUPT</div>
+            <h1 class="glitch-text text-3xl sm:text-5xl font-black tracking-wider mb-3" data-text="GLITCH_WORLD">GLITCH_WORLD</h1>
+            <p class="text-xs sm:text-sm text-slate-300 mb-6">Defeated in mortal combat, your soul was trapped inside a corrupted RGB signal void.</p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                <button id="btn-play-campaign" class="cyber-btn py-3.5 px-5 text-cyan-300 font-extrabold tracking-wider text-sm">
+                    ▶ START STORY & CAMPAIGN
+                </button>
+                <button id="btn-play-endless" class="cyber-btn cyber-btn-magenta py-3.5 px-5 text-fuchsia-300 font-extrabold tracking-wider text-sm">
+                    ∞ ENDLESS_VOID
+                </button>
+            </div>
+
+            <button id="btn-watch-story" class="w-full mb-5 py-2 px-4 rounded-xl bg-rose-950/60 hover:bg-rose-900/80 border border-rose-500/50 text-rose-300 font-bold text-xs tracking-widest transition">
+                🎬 WATCH 2-MIN 3D ORIGIN VIDEO (02:00)
+            </button>
+
+            <div class="text-left">
+                <div class="text-[11px] uppercase tracking-widest text-slate-400 mb-2">DIRECT_SECTOR_SELECT:</div>
+                <div id="sector-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto pr-1"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- VICTORY / SECTOR COMPLETE OVERLAY -->
+    <div id="victory-screen" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+        <div class="max-w-md w-full bg-[#070914]/95 border border-emerald-400/60 rounded-2xl p-6 sm:p-8 shadow-[0_0_50px_rgba(0,255,157,0.25)] text-center">
+            <div class="text-xs font-bold tracking-[0.25em] text-emerald-400 mb-1">MEMORY_SECTOR_STABILIZED</div>
+            <h2 id="vic-title" class="glitch-text text-2xl sm:text-3xl font-black text-white mb-4" data-text="SECTOR CLEARED">SECTOR CLEARED</h2>
+            <div id="vic-stats" class="text-xs sm:text-sm text-slate-300 space-y-1.5 mb-6 bg-slate-900/80 border border-slate-700/80 rounded-xl p-4"></div>
+            <div class="grid grid-cols-2 gap-3">
+                <button id="btn-vic-menu" class="cyber-btn cyber-btn-magenta py-3 px-4 text-fuchsia-300 font-bold text-xs sm:text-sm">
+                    MAIN MENU
+                </button>
+                <button id="btn-next-sector" class="cyber-btn py-3 px-4 text-emerald-300 font-extrabold text-xs sm:text-sm">
+                    NEXT SECTOR ▶
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MOBILE TOUCH CONTROLS -->
+    <div id="touch-controls" class="hidden md:hidden fixed inset-x-0 bottom-4 z-30 px-4 flex items-center justify-between pointer-events-none">
+        <div class="flex gap-2 pointer-events-auto">
+            <button id="touch-left" class="w-14 h-14 rounded-xl bg-slate-900/85 border border-cyan-500/50 text-cyan-300 font-black text-lg active:bg-cyan-900">◀</button>
+            <button id="touch-right" class="w-14 h-14 rounded-xl bg-slate-900/85 border border-cyan-500/50 text-cyan-300 font-black text-lg active:bg-cyan-900">▶</button>
+        </div>
+        <div class="flex gap-2 pointer-events-auto">
+            <button id="touch-glitch" class="px-3.5 h-14 rounded-xl bg-fuchsia-950/85 border border-fuchsia-500/60 text-fuchsia-300 font-extrabold text-xs active:bg-fuchsia-800">GLITCH</button>
+            <button id="touch-dash" class="px-3.5 h-14 rounded-xl bg-rose-950/85 border border-rose-500/60 text-rose-300 font-extrabold text-xs active:bg-rose-800">DASH</button>
+            <button id="touch-jump" class="w-16 h-14 rounded-xl bg-cyan-950/85 border border-cyan-400/60 text-cyan-200 font-extrabold text-xs active:bg-cyan-800">JUMP</button>
+        </div>
+    </div>
+
+    <script>
+    /**
+     * GLITCH_WORLD // v0.9a — ULTRA-JUICE EDITION
+     * A 2.5D Cyber-Corrupted Action-Platformer Puzzle Engine
+     */
+
+    // =========================================================================
+    // 1. CANVAS & VIEWPORT SETUP
+    // =========================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let width = window.innerWidth || 1;
+    let height = window.innerHeight || 1;
+
+    function resizeCanvas() {
+        const w = window.innerWidth || canvas.clientWidth;
+        const h = window.innerHeight || canvas.clientHeight;
+        if (w > 0 && h > 0) {
+            width = w;
+            height = h;
+            canvas.width = width;
+            canvas.height = height;
+        }
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // =========================================================================
+    // 2. PROCEDURAL WEB AUDIO SYNTH ENGINE (Dynamic Filter Sweep & SFX)
+    // =========================================================================
+    class GlitchAudio {
+        constructor() {
+            this.ctx = null;
+            this.enabled = true;
+            this.bgmInterval = null;
+            this.filterNode = null;
+            this.step = 0;
+        }
+
+        init() {
+            if (!this.ctx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) {
+                    this.ctx = new AudioContext();
+                    this.filterNode = this.ctx.createBiquadFilter();
+                    this.filterNode.type = 'lowpass';
+                    this.filterNode.frequency.value = 1800;
+                    this.filterNode.connect(this.ctx.destination);
+                }
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume();
+            }
+        }
+
+        toggle() {
+            this.enabled = !this.enabled;
+            const btn = document.getElementById('btn-audio');
+            if (btn) btn.textContent = this.enabled ? 'SFX: ON' : 'SFX: OFF';
+            if (this.enabled) {
+                this.init();
+                this.startBGM();
+            } else {
+                this.stopBGM();
+            }
+        }
+
+        setLayerFilter(isGlitched) {
+            if (!this.ctx || !this.filterNode) return;
+            const targetFreq = isGlitched ? 680 : 2200;
+            this.filterNode.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, 0.08);
+        }
+
+        playTone(freq, type, duration, vol = 0.12, slideTo = null) {
+            if (!this.enabled) return;
+            this.init();
+            if (!this.ctx) return;
+
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (slideTo) {
+                osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+            }
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+            osc.connect(gain);
+            gain.connect(this.filterNode || this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+        }
+
+        sfxSwordSlash() {
+            this.playTone(980, 'sawtooth', 0.14, 0.16, 180);
+            setTimeout(() => this.playTone(1450, 'triangle', 0.09, 0.12, 320), 35);
+        }
+
+        sfxJump() {
+            this.playTone(210, 'square', 0.14, 0.11, 560);
+        }
+
+        sfxDoubleJump() {
+            this.playTone(340, 'triangle', 0.16, 0.13, 880);
+            setTimeout(() => this.playTone(620, 'sine', 0.12, 0.09, 1180), 40);
+        }
+
+        sfxGlitch(toB) {
+            this.setLayerFilter(toB);
+            if (toB) {
+                this.playTone(620, 'sawtooth', 0.18, 0.13, 140);
+                setTimeout(() => this.playTone(920, 'square', 0.1, 0.08, 310), 45);
+            } else {
+                this.playTone(180, 'sawtooth', 0.18, 0.13, 660);
+                setTimeout(() => this.playTone(440, 'square', 0.1, 0.08, 880), 45);
+            }
+        }
+
+        sfxDash() {
+            this.playTone(760, 'sawtooth', 0.13, 0.12, 160);
+        }
+
+        sfxShard() {
+            this.playTone(587.33, 'sine', 0.12, 0.12);
+            setTimeout(() => this.playTone(880, 'sine', 0.18, 0.12), 65);
+        }
+
+        sfxDeath() {
+            this.playTone(190, 'sawtooth', 0.35, 0.18, 42);
+            setTimeout(() => this.playTone(135, 'square', 0.28, 0.14, 35), 70);
+        }
+
+        sfxWin() {
+            const notes = [440, 554.37, 659.25, 880];
+            notes.forEach((n, idx) => {
+                setTimeout(() => this.playTone(n, 'triangle', 0.22, 0.12), idx * 75);
+            });
+        }
+
+        startBGM() {
+            if (this.bgmInterval) return;
+            const horrorSeq = [55, 58.27, 55, 49, 51.91, 46.25, 55, 41.2];
+            this.bgmInterval = setInterval(() => {
+                if (!this.enabled || !this.ctx) return;
+                const note = horrorSeq[this.step % horrorSeq.length];
+                const freq = gameState.glitchState ? note * 0.89 : note;
+                this.playTone(freq, 'sawtooth', 0.34, 0.065, freq * 0.94);
+
+                if (Math.random() < 0.16) {
+                    this.playTone(1400 + Math.random() * 1800, 'sine', 0.08, 0.025, 420);
+                }
+
+                const bars = document.querySelectorAll('#audio-viz .viz-bar');
+                bars.forEach((bar) => {
+                    bar.style.height = `${4 + Math.floor(Math.random() * 16)}px`;
+                    bar.style.backgroundColor = gameState.glitchState ? '#ff0a2b' : '#991b1b';
+                });
+                this.step++;
+            }, 340);
+        }
+
+        stopBGM() {
+            if (this.bgmInterval) {
+                clearInterval(this.bgmInterval);
+                this.bgmInterval = null;
+            }
+        }
+    }
+
+    const audio = new GlitchAudio();
+
+    // =========================================================================
+    // 3. GAME STATE, ENTITIES & EXTENDED STORY CUTSCENE SYSTEM
+    // =========================================================================
+    const gameState = {
+        mode: 'MENU', // MENU, STORY, PLAYING, VICTORY
+        isEndless: false,
+        sectorIndex: 0,
+        glitchState: false,
+        stability: 100,
+        maxStability: 100,
+        glitchesUsed: 0,
+        deaths: 0,
+        shardsCollected: 0,
+        totalShards: 3,
+        time: 0,
+        camera: { x: 0, y: 0, shake: 0 },
+        chromaticPulse: 0,
+        endlessWallX: -600,
+        endlessGeneratedX: 0,
+        admin: {
+            open: false,
+            noclip: false,
+            hyperGlitch: true,
+            infStability: true
+        }
+    };
+
+    const STORY_SLIDES = [
+        {
+            chapter: '3D_MEMORY // 01 OF 12',
+            speaker: 'CHAPTER I: THE TEMPLE ABOVE THE CLOUDS',
+            text: 'High atop the ancient Pagoda of the Crimson Moon, two brothers of the Shadow Clan trained in silence under the midnight stars.',
+            scene: 'STANDOFF'
+        },
+        {
+            chapter: '3D_MEMORY // 02 OF 12',
+            speaker: 'CHAPTER II: THE STOLEN SHADOW SCROLL',
+            text: 'Consumed by envy, your rival broke the sacred seal and stole the forbidden Shadow Scroll—turning his blade toward your heart.',
+            scene: 'STANDOFF'
+        },
+        {
+            chapter: '3D_MEMORY // 03 OF 12',
+            speaker: 'CHAPTER III: STEEL AGAINST STEEL',
+            text: 'Beneath a bleeding crimson eclipse, your katanas collided in a tempest of sparks that echoed across the mountain peaks.',
+            scene: 'CLASH'
+        },
+        {
+            chapter: '3D_MEMORY // 04 OF 12',
+            speaker: 'CHAPTER IV: THE CURSED STRIKE',
+            text: 'Unleashing forbidden dark technique, your rival shattered your guard in one blinding flash of crimson steel!',
+            scene: 'CLASH'
+        },
+        {
+            chapter: '3D_MEMORY // 05 OF 12',
+            speaker: 'CHAPTER V: FATAL DEFEAT',
+            text: 'You lost the duel—collapsing onto the cold temple stone as your broken katana clattered beside you in the rain.',
+            scene: 'DEFEAT'
+        },
+        {
+            chapter: '3D_MEMORY // 06 OF 12',
+            speaker: 'CHAPTER VI: BETRAYAL IN THE DARK',
+            text: 'Standing over you in 3D silhouette, your rival sneered: "Weakness dies tonight. Nobody will remember your name!"—and vanished.',
+            scene: 'RIVAL_MOCK'
+        },
+        {
+            chapter: '3D_MEMORY // 07 OF 12',
+            speaker: 'CHAPTER VII: REALITY FRACTURES // 0xDEAD',
+            text: 'As your vision faded to black, the temple floor tore open into a screaming vortex of corrupted RGB data!',
+            scene: 'CORRUPTION'
+        },
+        {
+            chapter: '3D_MEMORY // 08 OF 12',
+            speaker: 'CHAPTER VIII: FALLING INTO THE VOID',
+            text: 'Your soul tumbled endlessly through floating neon cubes, broken code, and static storms—far beyond the living world.',
+            scene: 'CORRUPTION'
+        },
+        {
+            chapter: '3D_MEMORY // 09 OF 12',
+            speaker: 'SLAIN SHINOBI (TERRIFIED)',
+            text: '"Where is me?! Haaaaaaaa! So scary!!!!" — You wake up trembling in a pitch-black 3D abyss surrounded by giant RGB monoliths and watching red eyes!',
+            scene: 'AWAKEN_SCARED'
+        },
+        {
+            chapter: '3D_MEMORY // 10 OF 12',
+            speaker: 'CHAPTER X: THE RGB GLITCH TATTOOS',
+            text: 'Looking at your hands, living neon green, magenta, and electric blue static has fused into your skin like glowing cyber-tattoos.',
+            scene: 'TATTOO_DISCOVERY'
+        },
+        {
+            chapter: '3D_MEMORY // 11 OF 12',
+            speaker: 'CHAPTER XI: IMMORTAL IN THE MACHINE',
+            text: 'Death cannot claim you here. With a single thought, you can shift reality layers, phase through walls, and defy gravity itself!',
+            scene: 'TATTOO_DISCOVERY'
+        },
+        {
+            chapter: '3D_MEMORY // 12 OF 12',
+            speaker: 'CHAPTER XII: ASCEND & CLAIM REVENGE',
+            text: 'Climb all 5 high-altitude glitch towers, master the Glitch Power, tear a portal back to the temple, and defeat your rival!',
+            scene: 'AWAKEN'
+        }
+    ];
+
+    const ENDING_SLIDES = [
+        {
+            chapter: '3D_EPILOGUE // 01 OF 10',
+            speaker: 'FINALE I: ALL 5 TOWERS CONQUERED',
+            text: 'At the summit of Sector 05, the corrupted mainframe explodes into thousands of orbiting 3D RGB cubes!',
+            scene: 'CORE_SHATTER'
+        },
+        {
+            chapter: '3D_EPILOGUE // 02 OF 10',
+            speaker: 'FINALE II: ABSORBING THE GLITCH CORE',
+            text: 'Every volt of raw reality-warping Glitch Power surges into your katana and ignites your cyber-tattoos.',
+            scene: 'CORE_SHATTER'
+        },
+        {
+            chapter: '3D_EPILOGUE // 03 OF 10',
+            speaker: 'FINALE III: TEARING THE DIMENSION',
+            text: 'With one upward slash, you rip open a towering 3D RGB rift back to the Temple of the Crimson Moon!',
+            scene: 'RETURN_RIFT'
+        },
+        {
+            chapter: '3D_EPILOGUE // 04 OF 10',
+            speaker: 'FINALE IV: RETURN FROM THE DEAD',
+            text: 'Your rival freezes in terror as you step out of the static vortex: "No! I killed you! What are you?!"',
+            scene: 'REMATCH_STARE'
+        },
+        {
+            chapter: '3D_EPILOGUE // 05 OF 10',
+            speaker: 'FINALE V: PHASING THROUGH STEEL',
+            text: 'Panicked, your rival lunges with a lethal thrust—but you shift reality layers, letting their blade pass right through your hologram!',
+            scene: 'PHASE_DODGE'
+        },
+        {
+            chapter: '3D_EPILOGUE // 06 OF 10',
+            speaker: 'FINALE VI: ZERO-GRAVITY BLINK',
+            text: 'Defying gravity, you vanish in a cyan flash and reappear high above your stunned rival!',
+            scene: 'PHASE_DODGE'
+        },
+        {
+            chapter: '3D_EPILOGUE // 07 OF 10',
+            speaker: 'FINALE VII: GLITCH-BLADE OVERDRIVE',
+            text: 'Descending like a meteor of neon light, your RGB katana shatters their cursed blade into glowing fragments!',
+            scene: 'GLITCH_STRIKE'
+        },
+        {
+            chapter: '3D_EPILOGUE // 08 OF 10',
+            speaker: 'FINALE VIII: KNEELING IN DEFEAT',
+            text: 'Your rival drops to their knees on the temple stone, defeated and powerless before your mastered Glitch Power.',
+            scene: 'RIVAL_DEFEATED'
+        },
+        {
+            chapter: '3D_EPILOGUE // 09 OF 10',
+            speaker: 'FINALE IX: THE SHADOW SCROLL RECLAIMED',
+            text: 'You pick up the stolen Shadow Scroll from the rain-slicked tiles, restoring honor to your fallen clan.',
+            scene: 'RIVAL_DEFEATED'
+        },
+        {
+            chapter: '3D_EPILOGUE // 10 OF 10',
+            speaker: 'TRUE ENDING // LORD OF THE GLITCH',
+            text: 'You won the fight! Standing beneath the crimson moon, you command both shadow and the Glitch World forever!',
+            scene: 'FINAL_VICTORY'
+        }
+    ];
+
+    const storyState = {
+        activeSlides: STORY_SLIDES,
+        isEnding: false,
+        slideIndex: 0,
+        timer: 0,
+        totalDuration: 120.0, // 2 minutes (120 seconds) auto-playing 3D video
+        elapsedVideo: 0,
+        paused: false,
+        charCount: 0,
+        slashTriggered: false
+    };
+
+    function formatVideoTime(sec) {
+        const s = Math.max(0, Math.min(120, Math.floor(sec)));
+        const mins = String(Math.floor(s / 60)).padStart(2, '0');
+        const secs = String(s % 60).padStart(2, '0');
+        return `${mins}:${secs}`;
+    }
+
+    function startStoryIntro() {
+        storyState.activeSlides = STORY_SLIDES;
+        storyState.isEnding = false;
+        storyState.slideIndex = 0;
+        storyState.timer = 0;
+        storyState.elapsedVideo = 0;
+        storyState.paused = false;
+        storyState.charCount = 0;
+        storyState.slashTriggered = false;
+        setMode('STORY');
+        updateStoryUI();
+        audio.sfxSwordSlash();
+    }
+
+    function startEndingStory() {
+        storyState.activeSlides = ENDING_SLIDES;
+        storyState.isEnding = true;
+        storyState.slideIndex = 0;
+        storyState.timer = 0;
+        storyState.elapsedVideo = 0;
+        storyState.paused = false;
+        storyState.charCount = 0;
+        storyState.slashTriggered = false;
+        setMode('STORY');
+        updateStoryUI();
+        audio.sfxGlitch(true);
+    }
+
+    function triggerSceneAudio(sceneName) {
+        if (sceneName === 'DEFEAT' || sceneName === 'AWAKEN_SCARED' || sceneName === 'RIVAL_DEFEATED') {
+            audio.sfxDeath();
+        } else if (sceneName === 'CORRUPTION' || sceneName === 'TATTOO_DISCOVERY' || sceneName === 'RETURN_RIFT' || sceneName === 'PHASE_DODGE') {
+            audio.sfxGlitch(true);
+        } else if (sceneName === 'CLASH' || sceneName === 'GLITCH_STRIKE') {
+            audio.sfxSwordSlash();
+        } else if (sceneName === 'FINAL_VICTORY' || sceneName === 'CORE_SHATTER') {
+            audio.sfxWin();
+        }
+    }
+
+    function advanceStorySlide(forceNext = false) {
+        const slides = storyState.activeSlides;
+        const currentSlide = slides[storyState.slideIndex];
+        if (!forceNext && storyState.charCount < currentSlide.text.length) {
+            storyState.charCount = currentSlide.text.length;
+            updateStoryUI();
+            return;
+        }
+
+        if (storyState.slideIndex < slides.length - 1) {
+            storyState.slideIndex++;
+            const slideDur = storyState.totalDuration / slides.length;
+            storyState.elapsedVideo = storyState.slideIndex * slideDur;
+            storyState.timer = 0;
+            storyState.charCount = 0;
+            storyState.slashTriggered = false;
+            updateStoryUI();
+            triggerSceneAudio(slides[storyState.slideIndex].scene);
+        } else {
+            if (storyState.isEnding) {
+                showVictoryScreen(true);
+            } else {
+                loadSector(0);
+                setMode('PLAYING');
+            }
+        }
+    }
+
+    function updateStoryUI() {
+        const slides = storyState.activeSlides;
+        const slide = slides[storyState.slideIndex];
+        const chapEl = document.getElementById('story-chapter');
+        const spkEl = document.getElementById('story-speaker');
+        const txtEl = document.getElementById('story-text');
+        const dotsEl = document.getElementById('story-dots');
+        const nextBtn = document.getElementById('btn-story-next');
+        const skipBtn = document.getElementById('btn-story-skip');
+        const pauseBtn = document.getElementById('btn-story-pause');
+        const progEl = document.getElementById('story-video-progress');
+
+        const timeStr = `${formatVideoTime(storyState.elapsedVideo)} / 02:00`;
+        const idxStr = String(storyState.slideIndex + 1).padStart(2, '0');
+        const totStr = String(slides.length).padStart(2, '0');
+        if (chapEl) chapEl.textContent = `3D_REC ● [${timeStr}] // SCENE ${idxStr}/${totStr}`;
+        if (spkEl) spkEl.textContent = slide.speaker;
+        if (txtEl) txtEl.textContent = slide.text.slice(0, Math.floor(storyState.charCount));
+        if (progEl) progEl.style.width = `${Math.min(100, (storyState.elapsedVideo / storyState.totalDuration) * 100)}%`;
+        if (pauseBtn) pauseBtn.textContent = storyState.paused ? '▶ RESUME' : '⏸ PAUSE';
+
+        if (dotsEl) {
+            dotsEl.innerHTML = slides.map((_, i) =>
+                `<span class="w-2 h-2 rounded-full ${i === storyState.slideIndex ? 'bg-rose-500 shadow-[0_0_8px_#ff0a2b]' : (i < storyState.slideIndex ? 'bg-cyan-400' : 'bg-slate-700')}"></span>`
+            ).join('');
+        }
+
+        if (skipBtn) {
+            skipBtn.textContent = 'SKIP 3D VIDEO ⏭';
+        }
+
+        if (nextBtn) {
+            if (storyState.slideIndex === slides.length - 1) {
+                nextBtn.textContent = storyState.isEnding ? 'FINISH ★' : 'START GAME ▶';
+            } else {
+                nextBtn.textContent = 'NEXT SCENE ▶';
+            }
+        }
+    }
+
+    const player = {
+        x: 100,
+        y: 300,
+        w: 28,
+        h: 46,
+        vx: 0,
+        vy: 0,
+        bleedTimer: 0,
+        speed: 360,
+        jumpForce: -560,
+        gravity: 1550,
+        gravityDir: 1,
+        grounded: false,
+        coyoteTimer: 0,
+        jumpBufferTimer: 0,
+        jumpsRemaining: 2,
+        dashTimer: 0,
+        dashCooldown: 0,
+        facing: 1,
+        spawnX: 100,
+        spawnY: 300,
+        trail: [],
+        scaleX: 1,
+        scaleY: 1,
+        runCycle: 0
+    };
+
+    let platforms = [];
+    let hazards = [];
+    let shards = [];
+    let gravityZones = [];
+    let exitPortal = null;
+    let particles = [];
+    let shockwaves = [];
+    let floatingTexts = [];
+    let bloodSplatters = [];
+    let bloodRain = [];
+    let macroBlocks = [];
+    let totalBloodDrops = 0;
+    let glitchTattooNodes = [];
+    let voidEyes = [];
+    let horrorWhispers = [];
+
+    const RGB_PALETTE = [
+        '#0018f5', // Electric Blue
+        '#00ff2a', // Phosphor Green
+        '#00f5ff', // Neon Cyan
+        '#ff00e6', // Hot Magenta
+        '#f50018'  // Signal Red
+    ];
+
+    const HORROR_MESSAGES = [
+        'IT SEES YOU',
+        'DO NOT TURN AROUND',
+        'NO SIGNAL // NO ESCAPE',
+        'YOU LOST THE DUEL',
+        'BEHIND YOU',
+        'CORRUPTED_SOUL.EXE',
+        'WAKE UP',
+        '01001000 01000101 01001100 01010000'
+    ];
+
+    function initMacroBlocks() {
+        macroBlocks = [];
+        for (let i = 0; i < 640; i++) {
+            macroBlocks.push({
+                x: Math.random() * 2600 - 400,
+                y: Math.random() * 1200 - 200,
+                w: 8 + Math.floor(Math.random() * 10) * 14,
+                h: 4 + Math.floor(Math.random() * 6) * 8,
+                color: RGB_PALETTE[Math.floor(Math.random() * RGB_PALETTE.length)],
+                stripeWidth: Math.random() > 0.5 ? 1.5 : 3,
+                flickerRate: 0.45 + Math.random() * 0.55,
+                parallax: 0.05 + Math.random() * 0.85
+            });
+        }
+        voidEyes = [];
+        for (let i = 0; i < 18; i++) {
+            voidEyes.push({
+                x: Math.random() * 2600 - 300,
+                y: 80 + Math.random() * 680,
+                blinkTimer: Math.random() * 5,
+                open: true,
+                size: 3 + Math.random() * 3,
+                parallax: 0.15 + Math.random() * 0.45
+            });
+        }
+
+        horrorWhispers = [];
+        for (let i = 0; i < 10; i++) {
+            horrorWhispers.push({
+                x: Math.random() * 2400 - 200,
+                y: 90 + Math.random() * 520,
+                text: HORROR_MESSAGES[i % HORROR_MESSAGES.length],
+                alpha: 0.12 + Math.random() * 0.28,
+                parallax: 0.25 + Math.random() * 0.4
+            });
+        }
+    }
+
+    function drawPhosphorMacroBlock(x, y, w, h, color, stripeWidth = 2, alpha = 0.85) {
+        if (w <= 0 || h <= 0) return;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, w, h);
+
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+        for (let sx = x + stripeWidth; sx < x + w; sx += stripeWidth * 2) {
+            ctx.fillRect(sx, y, stripeWidth * 0.85, h);
+        }
+        ctx.restore();
+    }
+
+    // =========================================================================
+    // 7. 3D THREE.JS STORY CUTSCENE RENDERER & MAIN WORLD RENDERING ENGINE
+    // =========================================================================
+    const story3d = {
+        initialized: false,
+        scene: null,
+        camera: null,
+        renderer: null,
+        hero: null,
+        rival: null,
+        moon: null,
+        roof: null,
+        templeGroup: null,
+        voxels: [],
+        sparks: [],
+        voidEyeMeshes: [],
+        riftTorus: null,
+        slashBeam: null,
+        scrollMesh: null,
+        lightMain: null,
+        lightRim: null,
+        userYaw: 0,
+        userPitch: 0,
+        userZoom: 0,
+        isDragging: false,
+        lastMouseX: 0,
+        lastMouseY: 0
+    };
+
+    // Interactive 3D Camera Orbit & Zoom for the 3D Story Video
+    (function setup3DVideoControls() {
+        const c3d = document.getElementById('story3dCanvas');
+        if (!c3d) return;
+
+        c3d.addEventListener('mousedown', (e) => {
+            if (gameState.mode !== 'STORY') return;
+            story3d.isDragging = true;
+            story3d.lastMouseX = e.clientX;
+            story3d.lastMouseY = e.clientY;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!story3d.isDragging || gameState.mode !== 'STORY') return;
+            const dx = e.clientX - story3d.lastMouseX;
+            const dy = e.clientY - story3d.lastMouseY;
+            story3d.lastMouseX = e.clientX;
+            story3d.lastMouseY = e.clientY;
+            story3d.userYaw -= dx * 0.008;
+            story3d.userPitch = Math.max(-0.55, Math.min(0.85, story3d.userPitch + dy * 0.006));
+        });
+
+        window.addEventListener('mouseup', () => {
+            story3d.isDragging = false;
+        });
+
+        c3d.addEventListener('wheel', (e) => {
+            if (gameState.mode !== 'STORY') return;
+            e.preventDefault();
+            story3d.userZoom = Math.max(-4.0, Math.min(6.0, story3d.userZoom + e.deltaY * 0.005));
+        }, { passive: false });
+
+        c3d.addEventListener('touchstart', (e) => {
+            if (gameState.mode !== 'STORY' || e.touches.length === 0) return;
+            story3d.isDragging = true;
+            story3d.lastMouseX = e.touches[0].clientX;
+            story3d.lastMouseY = e.touches[0].clientY;
+        }, { passive: true });
+
+        c3d.addEventListener('touchmove', (e) => {
+            if (!story3d.isDragging || gameState.mode !== 'STORY' || e.touches.length === 0) return;
+            const dx = e.touches[0].clientX - story3d.lastMouseX;
+            const dy = e.touches[0].clientY - story3d.lastMouseY;
+            story3d.lastMouseX = e.touches[0].clientX;
+            story3d.lastMouseY = e.touches[0].clientY;
+            story3d.userYaw -= dx * 0.009;
+            story3d.userPitch = Math.max(-0.55, Math.min(0.85, story3d.userPitch + dy * 0.007));
+        }, { passive: true });
+
+        c3d.addEventListener('touchend', () => {
+            story3d.isDragging = false;
+        });
+    })();
+
+    function create3DNinja(isHero) {
+        const group = new THREE.Group();
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0x090a10, roughness: 0.45, metalness: 0.3 });
+        const accentMat = new THREE.MeshBasicMaterial({ color: isHero ? 0x00f5ff : 0xff0a2b });
+
+        // Torso
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.35, 0.55), bodyMat);
+        torso.position.y = 1.55;
+        group.add(torso);
+
+        // Head & Cowl
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.68, 0.68), bodyMat);
+        head.position.y = 2.6;
+        group.add(head);
+
+        // Glowing Eye Slit
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.12, 0.72), accentMat);
+        visor.position.set(0, 2.64, 0.04);
+        group.add(visor);
+
+        // Flowing Headband Ribbon
+        const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.85), accentMat);
+        ribbon.position.set(0, 2.75, -0.65);
+        ribbon.rotation.x = 0.25;
+        group.add(ribbon);
+
+        // Legs
+        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.95, 0.36), bodyMat);
+        legL.position.set(-0.24, 0.48, 0);
+        const legR = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.95, 0.36), bodyMat);
+        legR.position.set(0.24, 0.48, 0);
+        group.add(legL, legR);
+
+        // 3D Katana Blade
+        const bladeGroup = new THREE.Group();
+        const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.55, 8), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+        hilt.rotation.z = Math.PI / 2;
+        const guard = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.05, 12), new THREE.MeshBasicMaterial({ color: 0xffd500 }));
+        guard.rotation.z = Math.PI / 2;
+        guard.position.x = 0.28;
+        const blade = new THREE.Mesh(
+            new THREE.BoxGeometry(1.9, 0.07, 0.03),
+            new THREE.MeshBasicMaterial({ color: isHero ? 0xe2e8f0 : 0xff4d6d })
+        );
+        blade.position.x = 1.25;
+        bladeGroup.add(hilt, guard, blade);
+        bladeGroup.position.set(0.45, 1.75, 0.25);
+        bladeGroup.rotation.set(0, 0.2, 0.35);
+        group.add(bladeGroup);
+        group.userData.blade = bladeGroup;
+
+        // Orbiting RGB Glitch Tattoo Cubes for Hero
+        if (isHero) {
+            const tatGroup = new THREE.Group();
+            const colors = [0x00ff2a, 0xff00e6, 0x0018f5, 0x00f5ff, 0xf50018];
+            for (let i = 0; i < 18; i++) {
+                const cube = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.14, 0.14, 0.14),
+                    new THREE.MeshBasicMaterial({ color: colors[i % colors.length] })
+                );
+                cube.position.set(
+                    (Math.random() - 0.5) * 1.15,
+                    0.8 + Math.random() * 1.9,
+                    (Math.random() - 0.5) * 0.75
+                );
+                tatGroup.add(cube);
+            }
+            group.add(tatGroup);
+            group.userData.tatGroup = tatGroup;
+        }
+
+        return group;
+    }
+
+    function initStory3D() {
+        if (story3d.initialized || typeof THREE === 'undefined') return;
+        const c3d = document.getElementById('story3dCanvas');
+        if (!c3d) return;
+
+        story3d.scene = new THREE.Scene();
+        story3d.scene.fog = new THREE.FogExp2(0x05010a, 0.032);
+
+        story3d.camera = new THREE.PerspectiveCamera(50, Math.max(1, width) / Math.max(1, height), 0.1, 120);
+        story3d.camera.position.set(0, 3.2, 9.5);
+
+        story3d.renderer = new THREE.WebGLRenderer({ canvas: c3d, antialias: true });
+        story3d.renderer.setSize(Math.max(1, width), Math.max(1, height));
+        story3d.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+        // 3D Lighting
+        const ambient = new THREE.AmbientLight(0x2a1b3d, 1.3);
+        story3d.scene.add(ambient);
+
+        story3d.lightMain = new THREE.PointLight(0xff2a4b, 3.2, 40);
+        story3d.lightMain.position.set(0, 7, -6);
+        story3d.scene.add(story3d.lightMain);
+
+        story3d.lightRim = new THREE.PointLight(0x00f5ff, 2.4, 35);
+        story3d.lightRim.position.set(-5, 4, 6);
+        story3d.scene.add(story3d.lightRim);
+
+        // Giant 3D Crimson Eclipse Moon
+        const moonGeo = new THREE.SphereGeometry(5.5, 32, 32);
+        const moonMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
+        story3d.moon = new THREE.Mesh(moonGeo, moonMat);
+        story3d.moon.position.set(0, 5.5, -18);
+        story3d.scene.add(story3d.moon);
+
+        // Temple Rooftop Platform & 3D Pagoda Architecture
+        story3d.templeGroup = new THREE.Group();
+        const roofGeo = new THREE.BoxGeometry(14, 0.7, 9);
+        const roofMat = new THREE.MeshStandardMaterial({ color: 0x0b0e18, roughness: 0.65, metalness: 0.2 });
+        story3d.roof = new THREE.Mesh(roofGeo, roofMat);
+        story3d.roof.position.set(0, -0.35, 0);
+        story3d.templeGroup.add(story3d.roof);
+
+        // Glowing Roof Edge Trim & 3D Torii/Pagoda Pillars
+        const trimMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
+        const trimFront = new THREE.Mesh(new THREE.BoxGeometry(14.2, 0.12, 0.15), trimMat);
+        trimFront.position.set(0, 0.02, 4.5);
+        story3d.templeGroup.add(trimFront);
+
+        const pillarMat = new THREE.MeshStandardMaterial({ color: 0x16080c, roughness: 0.5 });
+        const pillarPositions = [[-5.8, -3.5], [5.8, -3.5], [-5.8, 3.5], [5.8, 3.5]];
+        pillarPositions.forEach(([px, pz]) => {
+            const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 4.6, 12), pillarMat);
+            pillar.position.set(px, 2.3, pz);
+            story3d.templeGroup.add(pillar);
+        });
+
+        const crossBeam = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.32, 0.45), trimMat);
+        crossBeam.position.set(0, 4.5, -3.5);
+        story3d.templeGroup.add(crossBeam);
+        story3d.scene.add(story3d.templeGroup);
+
+        // Stolen Shadow Scroll
+        story3d.scrollMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.12, 0.12, 0.85, 12),
+            new THREE.MeshBasicMaterial({ color: 0xffd500 })
+        );
+        story3d.scrollMesh.rotation.z = Math.PI / 2;
+        story3d.scrollMesh.position.set(0, 0.25, 1.2);
+        story3d.scene.add(story3d.scrollMesh);
+
+        // Hero & Rival 3D Ninjas
+        story3d.hero = create3DNinja(true);
+        story3d.rival = create3DNinja(false);
+        story3d.scene.add(story3d.hero, story3d.rival);
+
+        // 3D RGB Glitch Voxels Cloud
+        const vColors = [0x00ff2a, 0xff00e6, 0x0018f5, 0x00f5ff, 0xf50018];
+        for (let i = 0; i < 160; i++) {
+            const vMat = new THREE.MeshBasicMaterial({ color: vColors[i % vColors.length] });
+            const mesh = new THREE.Mesh(
+                new THREE.BoxGeometry(0.35 + Math.random() * 0.7, 0.2 + Math.random() * 0.45, 0.35 + Math.random() * 0.7),
+                vMat
+            );
+            mesh.position.set(
+                (Math.random() - 0.5) * 28,
+                -2 + Math.random() * 14,
+                (Math.random() - 0.5) * 24 - 4
+            );
+            mesh.userData.baseY = mesh.position.y;
+            mesh.userData.speed = 0.5 + Math.random() * 2.0;
+            story3d.scene.add(mesh);
+            story3d.voxels.push(mesh);
+        }
+
+        // 3D Slash Energy Arc
+        story3d.slashBeam = new THREE.Mesh(
+            new THREE.TorusGeometry(2.6, 0.12, 8, 32, Math.PI * 1.1),
+            new THREE.MeshBasicMaterial({ color: 0x00f5ff })
+        );
+        story3d.slashBeam.visible = false;
+        story3d.scene.add(story3d.slashBeam);
+
+        // 3D Dimensional Rift Portal
+        story3d.riftTorus = new THREE.Mesh(
+            new THREE.TorusGeometry(2.3, 0.18, 12, 36),
+            new THREE.MeshBasicMaterial({ color: 0xff00e6 })
+        );
+        story3d.riftTorus.position.set(-2.4, 2.1, -0.5);
+        story3d.riftTorus.visible = false;
+        story3d.scene.add(story3d.riftTorus);
+
+        // 3D Katana Clash Sparks
+        for (let i = 0; i < 36; i++) {
+            const spark = new THREE.Mesh(
+                new THREE.BoxGeometry(0.1, 0.1, 0.1),
+                new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffd500 : 0xffffff })
+            );
+            spark.visible = false;
+            spark.userData.vel = new THREE.Vector3(
+                (Math.random() - 0.5) * 6,
+                Math.random() * 5,
+                (Math.random() - 0.5) * 6
+            );
+            story3d.scene.add(spark);
+            story3d.sparks.push(spark);
+        }
+
+        // 3D Watching Red Eyes in the Horror Void
+        for (let i = 0; i < 16; i++) {
+            const eyePair = new THREE.Group();
+            const eMat = new THREE.MeshBasicMaterial({ color: 0xff0a2b });
+            const eL = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), eMat);
+            const eR = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), eMat);
+            eL.position.x = -0.22;
+            eR.position.x = 0.22;
+            eyePair.add(eL, eR);
+            const angle = (i / 16) * Math.PI * 2;
+            const radius = 8 + (i % 3) * 3;
+            eyePair.position.set(Math.cos(angle) * radius, 1.5 + (i % 4) * 1.4, Math.sin(angle) * radius);
+            eyePair.lookAt(0, 1.5, 0);
+            eyePair.visible = false;
+            story3d.scene.add(eyePair);
+            story3d.voidEyeMeshes.push(eyePair);
+        }
+
+        story3d.initialized = true;
+    }
+
+    function renderStoryCutscene() {
+        if (width <= 0 || height <= 0) return;
+        initStory3D();
+        if (!story3d.initialized) return;
+
+        story3d.renderer.setSize(width, height);
+        story3d.camera.aspect = width / height;
+        story3d.camera.updateProjectionMatrix();
+
+        const slide = storyState.activeSlides[storyState.slideIndex];
+        const t = gameState.time;
+        const voidScenes = ['CORRUPTION', 'AWAKEN_SCARED', 'TATTOO_DISCOVERY', 'AWAKEN', 'CORE_SHATTER'];
+        const isVoid = voidScenes.includes(slide.scene);
+
+        // Environment Toggle: Temple Rooftop vs 3D RGB Glitch Abyss
+        if (story3d.templeGroup) story3d.templeGroup.visible = !isVoid;
+        story3d.moon.visible = !isVoid;
+        story3d.scene.background = new THREE.Color(isVoid ? 0x04000c : 0x09020a);
+        story3d.lightMain.color.setHex(isVoid ? 0xff00e6 : 0xff2a4b);
+
+        // Toggle 3D Watching Red Eyes in the Void
+        for (let i = 0; i < story3d.voidEyeMeshes.length; i++) {
+            const ep = story3d.voidEyeMeshes[i];
+            ep.visible = isVoid && (Math.sin(t * 3 + i) > -0.65);
+        }
+
+        // Animate 3D RGB Voxels
+        for (let i = 0; i < story3d.voxels.length; i++) {
+            const v = story3d.voxels[i];
+            v.visible = isVoid || slide.scene === 'RETURN_RIFT' || slide.scene === 'GLITCH_STRIKE' || i % 5 === 0;
+            v.rotation.x += 0.02 * v.userData.speed;
+            v.rotation.y += 0.03 * v.userData.speed;
+            v.position.y = v.userData.baseY + Math.sin(t * v.userData.speed + i) * 0.65;
+        }
+
+        // Default Hero & Rival Staging
+        const hero = story3d.hero;
+        const rival = story3d.rival;
+        hero.visible = true;
+        rival.visible = !isVoid;
+        story3d.slashBeam.visible = false;
+        story3d.scrollMesh.visible = false;
+        if (story3d.riftTorus) story3d.riftTorus.visible = false;
+        for (let i = 0; i < story3d.sparks.length; i++) story3d.sparks[i].visible = false;
+
+        hero.rotation.set(0, Math.PI * 0.45, 0);
+        rival.rotation.set(0, -Math.PI * 0.45, 0);
+        hero.position.set(-2.2, 0, 0);
+        rival.position.set(2.2, 0, 0);
+
+        if (hero.userData.tatGroup) {
+            hero.userData.tatGroup.visible = isVoid || storyState.isEnding;
+            hero.userData.tatGroup.rotation.y = t * 2.5;
+        }
+
+        // Dynamic 3D Camera Orbit & Scene Choreography
+        let baseYaw = Math.sin(t * 0.45) * 0.36;
+        let basePitch = 0.18 + Math.cos(t * 0.35) * 0.05;
+        let baseDist = 9.2 - (storyState.timer * 0.1);
+
+        if (slide.scene === 'STANDOFF') {
+            story3d.scrollMesh.visible = true;
+            story3d.scrollMesh.position.set(1.6, 1.3 + Math.sin(t * 4) * 0.15, 0.5);
+        } else if (slide.scene === 'CLASH') {
+            const clash = Math.sin(t * 16) * 0.25;
+            hero.position.set(-0.95 + clash, Math.abs(Math.sin(t * 8)) * 0.4, 0);
+            rival.position.set(0.95 - clash, Math.abs(Math.cos(t * 8)) * 0.4, 0);
+            hero.userData.blade.rotation.z = -0.2 + Math.sin(t * 20) * 0.6;
+            rival.userData.blade.rotation.z = -0.2 - Math.sin(t * 20) * 0.6;
+            story3d.slashBeam.visible = true;
+            story3d.slashBeam.position.set(0, 1.8, 0.4);
+            story3d.slashBeam.rotation.z = t * 12;
+            for (let i = 0; i < story3d.sparks.length; i++) {
+                const sp = story3d.sparks[i];
+                sp.visible = true;
+                const cycle = (t * 2.5 + i * 0.13) % 1;
+                sp.position.set(
+                    sp.userData.vel.x * cycle * 0.6,
+                    1.8 + sp.userData.vel.y * cycle * 0.6 - 2.2 * cycle * cycle,
+                    sp.userData.vel.z * cycle * 0.6
+                );
+            }
+            baseYaw = Math.sin(t * 1.1) * 0.58;
+            baseDist = 7.6;
+        } else if (slide.scene === 'DEFEAT' || slide.scene === 'RIVAL_MOCK') {
+            hero.position.set(-1.6, -0.45, 0);
+            hero.rotation.z = 0.55;
+            rival.position.set(1.3, 0, 0);
+        } else if (slide.scene === 'CORRUPTION') {
+            hero.position.set(0, Math.sin(t * 3) * 0.5, 0);
+            hero.rotation.y = t * 1.8;
+            hero.rotation.z = 0.4;
+            baseYaw = t * 0.65;
+            basePitch = 0.32;
+        } else if (slide.scene === 'AWAKEN_SCARED') {
+            hero.position.set((Math.random() - 0.5) * 0.25, 0, 0);
+            hero.rotation.y = Math.sin(t * 7) * 0.9;
+            baseDist = 6.8;
+        } else if (slide.scene === 'TATTOO_DISCOVERY' || slide.scene === 'AWAKEN' || slide.scene === 'CORE_SHATTER') {
+            hero.position.set(0, 0.2 + Math.sin(t * 2.5) * 0.15, 0);
+            hero.rotation.y = Math.sin(t * 0.7) * 0.6;
+            baseDist = 6.5;
+        } else if (slide.scene === 'RETURN_RIFT' || slide.scene === 'REMATCH_STARE') {
+            hero.position.set(-2.0, 0, 0);
+            rival.position.set(2.0, 0, 0);
+            if (story3d.riftTorus) {
+                story3d.riftTorus.visible = true;
+                story3d.riftTorus.rotation.z = t * 4;
+                story3d.riftTorus.scale.setScalar(1 + Math.sin(t * 8) * 0.08);
+            }
+        } else if (slide.scene === 'PHASE_DODGE') {
+            hero.position.set(-1.2, 0.8 + Math.sin(t * 6) * 0.4, -0.8);
+            rival.position.set(-0.9, 0, 0.3);
+        } else if (slide.scene === 'GLITCH_STRIKE') {
+            hero.position.set(0.6, 0.3, 0);
+            rival.position.set(2.2, -0.45, 0);
+            rival.rotation.z = -0.6;
+            story3d.slashBeam.visible = true;
+            story3d.slashBeam.position.set(1.2, 1.5, 0.4);
+            story3d.slashBeam.rotation.z = t * 15;
+            baseDist = 7.0;
+        } else if (slide.scene === 'RIVAL_DEFEATED' || slide.scene === 'FINAL_VICTORY') {
+            hero.position.set(-1.2, 0, 0);
+            rival.position.set(1.8, -0.5, 0);
+            rival.rotation.z = -0.65;
+            story3d.scrollMesh.visible = true;
+            story3d.scrollMesh.position.set(-0.3, 0.15, 0.6);
+            baseYaw = Math.sin(t * 0.6) * 0.55;
+            baseDist = 7.2;
+        }
+
+        const finalYaw = baseYaw + story3d.userYaw;
+        const finalPitch = Math.max(-0.2, Math.min(1.1, basePitch + story3d.userPitch));
+        const finalDist = Math.max(3.5, Math.min(16.0, baseDist + story3d.userZoom));
+
+        const camX = Math.sin(finalYaw) * Math.cos(finalPitch) * finalDist;
+        const camY = 1.6 + Math.sin(finalPitch) * finalDist;
+        const camZ = Math.cos(finalYaw) * Math.cos(finalPitch) * finalDist;
+
+        story3d.camera.position.set(camX, camY, camZ);
+        story3d.camera.lookAt(0, 1.5, 0);
+        story3d.renderer.render(story3d.scene, story3d.camera);
+    }
+
+    // =========================================================================
+    // 4. HIGH-ALTITUDE SECTOR DEFINITIONS (5 CAMPAIGN LEVELS)
+    // =========================================================================
+    const SECTORS = [
+        {
+            name: 'SECTOR_01: BOOT_FAILURE',
+            hint: 'Climb the high-altitude glitch tower! Watch out for automatic reality shifts!',
+            autoGlitchInterval: 4.5,
+            spawn: { x: 80, y: 400 },
+            platforms: [
+                { x: 20, y: 480, w: 280, h: 36, layer: 'BOTH' },
+                { x: 340, y: 380, w: 200, h: 28, layer: 'A' },
+                { x: 580, y: 270, w: 200, h: 28, layer: 'B' },
+                { x: 320, y: 150, w: 210, h: 28, layer: 'BOTH' },
+                { x: 590, y: 30, w: 210, h: 28, layer: 'A' },
+                { x: 860, y: -90, w: 220, h: 28, layer: 'B' },
+                { x: 1140, y: -210, w: 240, h: 32, layer: 'BOTH' }
+            ],
+            hazards: [
+                { x: 400, y: 356, w: 64, h: 24, layer: 'B' },
+                { x: 640, y: 246, w: 64, h: 24, layer: 'A' },
+                { x: 920, y: -114, w: 72, h: 24, layer: 'A' }
+            ],
+            shards: [
+                { x: 440, y: 320 },
+                { x: 690, y: -30 },
+                { x: 970, y: -155 }
+            ],
+            gravityZones: [],
+            exit: { x: 1270, y: -286, w: 46, h: 76 }
+        },
+        {
+            name: 'SECTOR_02: PHANTOM_STACK',
+            hint: 'Double-jump & phase-dash across high sky-bridges before layers invert!',
+            autoGlitchInterval: 3.8,
+            spawn: { x: 70, y: 410 },
+            platforms: [
+                { x: 20, y: 490, w: 240, h: 36, layer: 'BOTH' },
+                { x: 310, y: 370, w: 180, h: 26, layer: 'A' },
+                { x: 120, y: 240, w: 180, h: 26, layer: 'B' },
+                { x: 380, y: 110, w: 200, h: 26, layer: 'A' },
+                { x: 660, y: -20, w: 190, h: 26, layer: 'B' },
+                { x: 420, y: -160, w: 200, h: 26, layer: 'BOTH' },
+                { x: 710, y: -300, w: 240, h: 32, layer: 'BOTH' }
+            ],
+            hazards: [
+                { x: 430, y: 86, w: 70, h: 24, layer: 'B' },
+                { x: 710, y: -44, w: 70, h: 24, layer: 'A' }
+            ],
+            shards: [
+                { x: 200, y: 180 },
+                { x: 750, y: -80 },
+                { x: 520, y: -220 }
+            ],
+            gravityZones: [],
+            exit: { x: 850, y: -376, w: 46, h: 76 }
+        },
+        {
+            name: 'SECTOR_03: GRAVITY_INVERT',
+            hint: 'Magenta zones invert gravity! Ride them upward into the upper memory tier!',
+            autoGlitchInterval: 3.5,
+            spawn: { x: 70, y: 410 },
+            platforms: [
+                { x: 20, y: 490, w: 260, h: 36, layer: 'BOTH' },
+                { x: 340, y: 120, w: 260, h: 28, layer: 'BOTH' },
+                { x: 660, y: 320, w: 220, h: 28, layer: 'A' },
+                { x: 940, y: -80, w: 250, h: 28, layer: 'B' },
+                { x: 1250, y: -280, w: 240, h: 32, layer: 'BOTH' }
+            ],
+            hazards: [
+                { x: 430, y: 148, w: 80, h: 24, layer: 'B' },
+                { x: 1010, y: -52, w: 80, h: 24, layer: 'A' }
+            ],
+            shards: [
+                { x: 470, y: 240 },
+                { x: 770, y: 260 },
+                { x: 1060, y: -150 }
+            ],
+            gravityZones: [
+                { x: 350, y: 148, w: 240, h: 320 },
+                { x: 950, y: -52, w: 230, h: 360 }
+            ],
+            exit: { x: 1380, y: -356, w: 46, h: 76 }
+        },
+        {
+            name: 'SECTOR_04: DATAMOSH_SPIRE',
+            hint: 'Rapid reality corruption! Time your jumps with the 3.0s glitch pulse!',
+            autoGlitchInterval: 3.0,
+            spawn: { x: 70, y: 410 },
+            platforms: [
+                { x: 20, y: 490, w: 220, h: 36, layer: 'BOTH' },
+                { x: 290, y: 360, w: 160, h: 26, layer: 'A' },
+                { x: 510, y: 230, w: 160, h: 26, layer: 'B' },
+                { x: 270, y: 90, w: 170, h: 26, layer: 'A' },
+                { x: 520, y: -50, w: 170, h: 26, layer: 'B' },
+                { x: 780, y: -190, w: 180, h: 26, layer: 'A' },
+                { x: 1030, y: -340, w: 250, h: 32, layer: 'BOTH' }
+            ],
+            hazards: [
+                { x: 320, y: 66, w: 64, h: 24, layer: 'B' },
+                { x: 560, y: -74, w: 64, h: 24, layer: 'A' },
+                { x: 830, y: -214, w: 64, h: 24, layer: 'B' }
+            ],
+            shards: [
+                { x: 370, y: 300 },
+                { x: 600, y: -110 },
+                { x: 870, y: -250 }
+            ],
+            gravityZones: [],
+            exit: { x: 1170, y: -416, w: 46, h: 76 }
+        },
+        {
+            name: 'SECTOR_05: KERNEL_PANIC',
+            hint: 'FINAL ASCENSION! Reach the top portal to unlock Glitch Power & avenge your defeat!',
+            autoGlitchInterval: 2.5,
+            spawn: { x: 70, y: 410 },
+            platforms: [
+                { x: 20, y: 490, w: 220, h: 36, layer: 'BOTH' },
+                { x: 300, y: 350, w: 160, h: 26, layer: 'A' },
+                { x: 540, y: 200, w: 160, h: 26, layer: 'B' },
+                { x: 800, y: -120, w: 220, h: 28, layer: 'BOTH' },
+                { x: 1080, y: -270, w: 180, h: 26, layer: 'A' },
+                { x: 1330, y: -420, w: 260, h: 34, layer: 'BOTH' }
+            ],
+            hazards: [
+                { x: 340, y: 326, w: 70, h: 24, layer: 'B' },
+                { x: 580, y: 176, w: 70, h: 24, layer: 'A' },
+                { x: 1120, y: -294, w: 70, h: 24, layer: 'B' }
+            ],
+            shards: [
+                { x: 380, y: 290 },
+                { x: 910, y: -180 },
+                { x: 1170, y: -330 }
+            ],
+            gravityZones: [
+                { x: 810, y: -92, w: 200, h: 280 }
+            ],
+            exit: { x: 1470, y: -496, w: 46, h: 76 }
+        }
+    ];
+
+    function initNinjaTattoos() {
+        glitchTattooNodes = [];
+        for (let i = 0; i < 24; i++) {
+            glitchTattooNodes.push({
+                rx: (Math.random() - 0.5) * 20,
+                ry: -16 + Math.random() * 52,
+                w: 3 + Math.random() * 7,
+                h: 2 + Math.random() * 5,
+                color: RGB_PALETTE[i % RGB_PALETTE.length]
+            });
+        }
+    }
+
+    let worldAutoGlitchTimer = 0;
+
+    function loadSector(index) {
+        gameState.isEndless = false;
+        gameState.sectorIndex = index % SECTORS.length;
+        const sec = SECTORS[gameState.sectorIndex];
+
+        gameState.glitchState = false;
+        gameState.stability = 100;
+        gameState.shardsCollected = 0;
+        gameState.totalShards = sec.shards.length;
+        gameState.chromaticPulse = 0.6;
+        worldAutoGlitchTimer = sec.autoGlitchInterval || 3.8;
+        audio.setLayerFilter(false);
+
+        platforms = sec.platforms.map(p => ({ ...p }));
+        hazards = sec.hazards.map(h => ({ ...h }));
+        shards = sec.shards.map(s => ({ ...s, collected: false }));
+        gravityZones = sec.gravityZones.map(g => ({ ...g }));
+        exitPortal = { ...sec.exit };
+
+        particles = [];
+        shockwaves = [];
+        floatingTexts = [];
+        bloodSplatters = [];
+        bloodRain = [];
+
+        player.spawnX = sec.spawn.x;
+        player.spawnY = sec.spawn.y;
+        respawnPlayer(true);
+
+        const sectorEl = document.getElementById('hud-sector');
+        const hintEl = document.getElementById('hud-hint');
+        if (sectorEl) sectorEl.textContent = sec.name;
+        if (hintEl) hintEl.textContent = sec.hint;
+        updateHUD();
+    }
+
+    function startEndlessMode() {
+        gameState.isEndless = true;
+        gameState.glitchState = false;
+        gameState.stability = 100;
+        gameState.shardsCollected = 0;
+        gameState.totalShards = 999;
+        gameState.endlessWallX = -450;
+        gameState.endlessGeneratedX = 400;
+        audio.setLayerFilter(false);
+
+        platforms = [{ x: 0, y: 460, w: 420, h: 40, layer: 'BOTH' }];
+        hazards = [];
+        shards = [];
+        gravityZones = [];
+        exitPortal = null;
+        particles = [];
+        shockwaves = [];
+        floatingTexts = [];
+        bloodSplatters = [];
+        bloodRain = [];
+
+        extendEndlessChunks();
+
+        player.spawnX = 110;
+        player.spawnY = 360;
+        respawnPlayer(true);
+
+        const sectorEl = document.getElementById('hud-sector');
+        const hintEl = document.getElementById('hud-hint');
+        if (sectorEl) sectorEl.textContent = 'SECTOR_∞: ENDLESS_VOID';
+        if (hintEl) hintEl.textContent = 'Outrun the creeping corruption wall! Collect Data Shards & shift realities!';
+        updateHUD();
+    }
+
+    function extendEndlessChunks() {
+        const layers = ['BOTH', 'A', 'B'];
+        let lastY = platforms.length > 0 ? platforms[platforms.length - 1].y : 420;
+        while (gameState.endlessGeneratedX < player.x + 2200) {
+            const gap = 85 + Math.random() * 115;
+            const w = 160 + Math.random() * 150;
+            const climbStep = -75 - Math.random() * 65; // Continuously climbs higher into the sky
+            const y = Math.max(-1600, lastY + climbStep);
+            lastY = y;
+            const layer = layers[Math.floor(Math.random() * layers.length)];
+            const x = gameState.endlessGeneratedX + gap;
+
+            platforms.push({ x, y, w, h: 32, layer });
+
+            if (Math.random() < 0.45) {
+                const hazLayer = layer === 'A' ? 'B' : (layer === 'B' ? 'A' : (Math.random() < 0.5 ? 'A' : 'B'));
+                hazards.push({ x: x + w * 0.3, y: y - 24, w: 60, h: 24, layer: hazLayer });
+            }
+
+            if (Math.random() < 0.65) {
+                shards.push({ x: x + w * 0.5, y: y - 65, collected: false });
+            }
+
+            gameState.endlessGeneratedX = x + w;
+        }
+    }
+
+    function respawnPlayer(silent = false) {
+        player.x = player.spawnX;
+        player.y = player.spawnY;
+        player.vx = 0;
+        player.vy = 0;
+        player.gravityDir = 1;
+        player.grounded = false;
+        player.jumpsRemaining = 2;
+        player.dashTimer = 0;
+        player.trail = [];
+        player.scaleX = 1;
+        player.scaleY = 1;
+
+        if (!silent) {
+            gameState.chromaticPulse = 0.85;
+            gameState.camera.shake = 10;
+            spawnFloatingText(player.x, player.y - 24, 'REBOOT_OK', '#00f5ff');
+        }
+    }
+
+    // =========================================================================
+    // 5. INPUT HANDLING & ACTIONS
+    // =========================================================================
+    const keys = {
+        left: false,
+        right: false,
+        up: false,
+        down: false
+    };
+
+    function handleJumpPress() {
+        if (gameState.mode === 'STORY') {
+            advanceStorySlide();
+            return;
+        }
+        if (gameState.mode !== 'PLAYING') return;
+        audio.init();
+        if (gameState.admin.noclip) return;
+        player.jumpBufferTimer = 0.14;
+    }
+
+    function handleJumpRelease() {
+        if (player.vy * player.gravityDir < -160) {
+            player.vy *= 0.55;
+        }
+    }
+
+    function triggerRealityGlitch() {
+        if (gameState.mode !== 'PLAYING') return;
+        audio.init();
+        if (!gameState.admin.infStability && gameState.stability < 15) {
+            spawnFloatingText(player.x, player.y - 20, 'LOW_STABILITY', '#ff0a2b');
+            return;
+        }
+
+        gameState.glitchState = !gameState.glitchState;
+        gameState.glitchesUsed++;
+        if (!gameState.admin.infStability) {
+            gameState.stability = Math.max(0, gameState.stability - 18);
+        }
+        gameState.chromaticPulse = 1.0;
+        gameState.camera.shake = 9;
+        audio.sfxGlitch(gameState.glitchState);
+
+        const col = gameState.glitchState ? '#ff00e6' : '#00f5ff';
+        shockwaves.push({
+            x: player.x + player.w / 2,
+            y: player.y + player.h / 2,
+            r: 8,
+            maxR: 150,
+            alpha: 0.9,
+            color: col
+        });
+        spawnParticles(player.x + player.w / 2, player.y + player.h / 2, col, 18, 280);
+        updateHUD();
+    }
+
+    function triggerPhaseDash() {
+        if (gameState.mode !== 'PLAYING') return;
+        audio.init();
+        if (player.dashCooldown > 0) return;
+
+        player.dashTimer = 0.16;
+        player.dashCooldown = 0.55;
+        player.vx = player.facing * 920;
+        player.vy = 0;
+        player.scaleX = 1.45;
+        player.scaleY = 0.65;
+        gameState.chromaticPulse = 0.75;
+        audio.sfxDash();
+
+        const col = gameState.glitchState ? '#ff00e6' : '#00f5ff';
+        spawnParticles(player.x + player.w / 2, player.y + player.h / 2, col, 16, 260);
+    }
+
+    window.addEventListener('keydown', (e) => {
+        const code = e.code;
+        if (gameState.mode === 'STORY') {
+            if ((code === 'Space' || code === 'Enter' || code === 'ArrowRight' || code === 'KeyD') && !e.repeat) {
+                e.preventDefault();
+                advanceStorySlide();
+            } else if (code === 'Escape') {
+                if (storyState.isEnding) {
+                    showVictoryScreen(true);
+                } else {
+                    loadSector(0);
+                    setMode('PLAYING');
+                }
+            }
+            return;
+        }
+
+        if (code === 'Backquote' || code === 'F1') {
+            e.preventDefault();
+            toggleAdminPanel();
+            return;
+        }
+        if (code === 'Escape') {
+            openMainMenu();
+            return;
+        }
+        if (code === 'KeyR' && gameState.mode === 'PLAYING') {
+            if (gameState.isEndless) startEndlessMode();
+            else loadSector(gameState.sectorIndex);
+            return;
+        }
+        if (code === 'KeyV' && gameState.mode === 'PLAYING') {
+            toggleNoclip();
+            return;
+        }
+        if (code === 'ArrowLeft' || code === 'KeyA') {
+            keys.left = true;
+            player.facing = -1;
+        }
+        if (code === 'ArrowRight' || code === 'KeyD') {
+            keys.right = true;
+            player.facing = 1;
+        }
+        if (code === 'ArrowUp' || code === 'KeyW' || code === 'Space') {
+            if (!e.repeat) {
+                keys.up = true;
+                handleJumpPress();
+            }
+        }
+        if (code === 'ArrowDown' || code === 'KeyS') {
+            keys.down = true;
+        }
+        if ((code === 'KeyG' || code === 'KeyE') && !e.repeat) {
+            triggerRealityGlitch();
+        }
+        if ((code === 'ShiftLeft' || code === 'ShiftRight') && !e.repeat) {
+            triggerPhaseDash();
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        const code = e.code;
+        if (code === 'ArrowLeft' || code === 'KeyA') keys.left = false;
+        if (code === 'ArrowRight' || code === 'KeyD') keys.right = false;
+        if (code === 'ArrowUp' || code === 'KeyW' || code === 'Space') {
+            keys.up = false;
+            handleJumpRelease();
+        }
+        if (code === 'ArrowDown' || code === 'KeyS') keys.down = false;
+    });
+
+    canvas.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        triggerRealityGlitch();
+    });
+
+    canvas.addEventListener('mousedown', (e) => {
+        if (gameState.mode === 'STORY') {
+            advanceStorySlide();
+            return;
+        }
+        if (e.button === 2) {
+            triggerRealityGlitch();
+        } else if (e.button === 0 && gameState.mode === 'PLAYING') {
+            audio.init();
+        }
+    });
+
+    // =========================================================================
+    // 6. PHYSICS, COLLISIONS & PARTICLE HELPERS
+    // =========================================================================
+    function rectsOverlap(a, b) {
+        return a.x < b.x + b.w &&
+               a.x + a.w > b.x &&
+               a.y < b.y + b.h &&
+               a.y + a.h > b.y;
+    }
+
+    function isPlatformSolid(p) {
+        if (p.layer === 'BOTH') return true;
+        if (p.layer === 'A' && !gameState.glitchState) return true;
+        if (p.layer === 'B' && gameState.glitchState) return true;
+        return false;
+    }
+
+    function isHazardLethal(h) {
+        if (h.layer === 'BOTH') return true;
+        if (h.layer === 'A' && !gameState.glitchState) return true;
+        if (h.layer === 'B' && gameState.glitchState) return true;
+        return false;
+    }
+
+    function spawnParticles(x, y, color, count = 12, speed = 220) {
+        for (let i = 0; i < count; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 40 + Math.random() * speed;
+            particles.push({
+                x,
+                y,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd,
+                size: 2.5 + Math.random() * 4,
+                color,
+                alpha: 1,
+                life: 0.35 + Math.random() * 0.45,
+                maxLife: 0.8
+            });
+        }
+    }
+
+    function spawnBloodBurst(x, y, count = 10) {
+        totalBloodDrops += count;
+        for (let i = 0; i < count; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 50 + Math.random() * 190;
+            particles.push({
+                x,
+                y,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd - 60,
+                size: 2.5 + Math.random() * 3.5,
+                color: Math.random() > 0.3 ? '#dc2626' : '#ff0a2b',
+                alpha: 0.95,
+                life: 0.45 + Math.random() * 0.4,
+                maxLife: 0.85,
+                isBlood: true
+            });
+        }
+    }
+
+    function spawnFloatingText(x, y, text, color = '#ffffff') {
+        floatingTexts.push({
+            x,
+            y,
+            text,
+            color,
+            alpha: 1,
+            vy: -48,
+            life: 0.9
+        });
+    }
+
+    function updatePhysics(dt) {
+        if (gameState.mode !== 'PLAYING') return;
+
+        gameState.time += dt;
+        gameState.chromaticPulse = Math.max(0, gameState.chromaticPulse - dt * 2.2);
+        gameState.camera.shake = Math.max(0, gameState.camera.shake - dt * 28);
+
+        // Spontaneous World Reality Glitching
+        worldAutoGlitchTimer -= dt;
+        if (worldAutoGlitchTimer <= 0) {
+            const sec = SECTORS[gameState.sectorIndex];
+            worldAutoGlitchTimer = gameState.isEndless ? 2.8 : (sec.autoGlitchInterval || 3.6);
+            gameState.glitchState = !gameState.glitchState;
+            gameState.chromaticPulse = 1.0;
+            gameState.camera.shake = 10;
+            audio.sfxGlitch(gameState.glitchState);
+
+            // Occasionally mutate a non-BOTH platform's reality layer
+            const mutable = platforms.filter(p => p.layer !== 'BOTH');
+            if (mutable.length > 0) {
+                const pick = mutable[Math.floor(Math.random() * mutable.length)];
+                pick.layer = pick.layer === 'A' ? 'B' : 'A';
+            }
+            spawnFloatingText(
+                player.x - 20,
+                player.y - 36,
+                gameState.glitchState ? 'SYS_GLITCH // LAYER_B' : 'SYS_GLITCH // LAYER_A',
+                gameState.glitchState ? '#ff00e6' : '#00f5ff'
+            );
+        }
+
+        if (gameState.admin.infStability) {
+            gameState.stability = 100;
+        } else {
+            const drain = gameState.glitchState ? 14 : -22;
+            gameState.stability = Math.max(0, Math.min(100, gameState.stability - drain * dt));
+            if (gameState.stability <= 0 && gameState.glitchState) {
+                gameState.glitchState = false;
+                audio.setLayerFilter(false);
+                gameState.chromaticPulse = 0.8;
+            }
+        }
+
+        let inInvertedZone = false;
+        for (const gz of gravityZones) {
+            if (rectsOverlap(player, gz)) {
+                inInvertedZone = true;
+                break;
+            }
+        }
+        player.gravityDir = inInvertedZone ? -1 : 1;
+
+        player.dashCooldown = Math.max(0, player.dashCooldown - dt);
+        player.coyoteTimer = Math.max(0, player.coyoteTimer - dt);
+        player.jumpBufferTimer = Math.max(0, player.jumpBufferTimer - dt);
+
+        if (gameState.admin.noclip) {
+            const flySpeed = 540;
+            player.vx = ((keys.right ? 1 : 0) - (keys.left ? 1 : 0)) * flySpeed;
+            player.vy = ((keys.down ? 1 : 0) - (keys.up ? 1 : 0)) * flySpeed;
+            player.x += player.vx * dt;
+            player.y += player.vy * dt;
+        } else if (player.dashTimer > 0) {
+            player.dashTimer -= dt;
+            player.x += player.vx * dt;
+        } else {
+            const moveDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+            const targetVx = moveDir * player.speed;
+            player.vx += (targetVx - player.vx) * Math.min(1, dt * 18);
+
+            if (player.jumpBufferTimer > 0) {
+                if (player.grounded || player.coyoteTimer > 0) {
+                    player.vy = player.jumpForce * player.gravityDir;
+                    player.grounded = false;
+                    player.coyoteTimer = 0;
+                    player.jumpBufferTimer = 0;
+                    player.jumpsRemaining = 1;
+                    player.scaleX = 0.72;
+                    player.scaleY = 1.32;
+                    audio.sfxJump();
+                    const footY = player.gravityDir === 1 ? player.y + player.h : player.y;
+                    shockwaves.push({
+                        x: player.x + player.w / 2,
+                        y: footY,
+                        r: 4,
+                        maxR: 52,
+                        alpha: 0.85,
+                        color: '#00f5ff'
+                    });
+                    spawnParticles(player.x + player.w / 2, footY, '#00f5ff', 10, 150);
+                } else if (player.jumpsRemaining > 0) {
+                    player.vy = player.jumpForce * 0.92 * player.gravityDir;
+                    player.jumpsRemaining--;
+                    player.jumpBufferTimer = 0;
+                    player.scaleX = 0.68;
+                    player.scaleY = 1.36;
+                    gameState.chromaticPulse = 0.45;
+                    audio.sfxDoubleJump();
+                    const footY = player.gravityDir === 1 ? player.y + player.h : player.y;
+                    shockwaves.push({
+                        x: player.x + player.w / 2,
+                        y: footY,
+                        r: 6,
+                        maxR: 76,
+                        alpha: 0.95,
+                        color: '#00ff2a'
+                    });
+                    spawnParticles(player.x + player.w / 2, footY, '#00ff2a', 14, 210);
+                }
+            }
+
+            player.vy += player.gravity * player.gravityDir * dt;
+            player.vy = Math.max(-920, Math.min(920, player.vy));
+
+            player.x += player.vx * dt;
+            for (const p of platforms) {
+                if (!isPlatformSolid(p)) continue;
+                if (rectsOverlap(player, p)) {
+                    if (player.vx > 0) player.x = p.x - player.w;
+                    else if (player.vx < 0) player.x = p.x + p.w;
+                    player.vx = 0;
+                }
+            }
+
+            const wasGrounded = player.grounded;
+            player.grounded = false;
+            player.y += player.vy * dt;
+
+            for (const p of platforms) {
+                if (!isPlatformSolid(p)) continue;
+                if (rectsOverlap(player, p)) {
+                    if (player.gravityDir === 1) {
+                        if (player.vy > 0) {
+                            player.y = p.y - player.h;
+                            player.vy = 0;
+                            player.grounded = true;
+                            player.jumpsRemaining = 2;
+                        } else if (player.vy < 0) {
+                            player.y = p.y + p.h;
+                            player.vy = 0;
+                        }
+                    } else {
+                        if (player.vy < 0) {
+                            player.y = p.y + p.h;
+                            player.vy = 0;
+                            player.grounded = true;
+                            player.jumpsRemaining = 2;
+                        } else if (player.vy > 0) {
+                            player.y = p.y - player.h;
+                            player.vy = 0;
+                        }
+                    }
+                }
+            }
+
+            if (player.grounded) {
+                player.coyoteTimer = 0.11;
+                if (!wasGrounded) {
+                    player.scaleX = 1.28;
+                    player.scaleY = 0.76;
+                    const footY = player.gravityDir === 1 ? player.y + player.h : player.y;
+                    spawnParticles(player.x + player.w / 2, footY, '#00f5ff', 6, 110);
+                }
+            }
+        }
+
+        player.scaleX += (1 - player.scaleX) * Math.min(1, dt * 14);
+        player.scaleY += (1 - player.scaleY) * Math.min(1, dt * 14);
+        if (Math.abs(player.vx) > 25 && player.grounded) {
+            player.runCycle += dt * 15;
+        } else {
+            player.runCycle = 0;
+        }
+
+        player.trail.unshift({
+            x: player.x,
+            y: player.y,
+            facing: player.facing,
+            alpha: 0.55
+        });
+        if (player.trail.length > 8) player.trail.pop();
+
+        if (!gameState.admin.noclip) {
+            for (const h of hazards) {
+                if (isHazardLethal(h) && rectsOverlap(player, h)) {
+                    if (player.bleedTimer <= 0) {
+                        player.bleedTimer = 0.35;
+                        gameState.chromaticPulse = 0.9;
+                        gameState.camera.shake = 8;
+                        audio.sfxDeath();
+                        spawnBloodBurst(player.x + player.w / 2, player.y + player.h / 2, 14);
+                        spawnFloatingText(player.x, player.y - 18, 'IMMORTAL // ERR_404', '#ff0a2b');
+                    }
+                }
+            }
+        }
+        player.bleedTimer = Math.max(0, player.bleedTimer - dt);
+
+        // High-altitude fall rescue (supports climbing up to y = -2800)
+        if (player.y > 950 || player.y < -2800) {
+            respawnPlayer(false);
+        }
+
+        for (const s of shards) {
+            if (!s.collected) {
+                const shardBox = { x: s.x - 14, y: s.y - 14, w: 28, h: 28 };
+                if (rectsOverlap(player, shardBox)) {
+                    s.collected = true;
+                    gameState.shardsCollected++;
+                    gameState.stability = Math.min(100, gameState.stability + 25);
+                    audio.sfxShard();
+                    spawnParticles(s.x, s.y, '#ffd500', 18, 220);
+                    spawnFloatingText(s.x - 15, s.y - 20, '+SHARD', '#ffd500');
+                    updateHUD();
+                }
+            }
+        }
+
+        if (exitPortal && rectsOverlap(player, exitPortal)) {
+            audio.sfxWin();
+            if (gameState.isEndless) {
+                startEndlessMode();
+            } else if (gameState.sectorIndex === SECTORS.length - 1) {
+                startEndingStory();
+            } else {
+                showVictoryScreen(false);
+            }
+            return;
+        }
+
+        if (gameState.isEndless) {
+            gameState.endlessWallX += 195 * dt;
+            extendEndlessChunks();
+            if (player.x < gameState.endlessWallX && !gameState.admin.noclip) {
+                player.x = gameState.endlessWallX + 30;
+                gameState.chromaticPulse = 1.0;
+                spawnBloodBurst(player.x, player.y + player.h / 2, 16);
+            }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const pt = particles[i];
+            pt.x += pt.vx * dt;
+            pt.y += pt.vy * dt;
+            if (pt.isBlood) pt.vy += 680 * dt;
+            pt.life -= dt;
+            pt.alpha = Math.max(0, pt.life / pt.maxLife);
+            if (pt.life <= 0) particles.splice(i, 1);
+        }
+
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+            const sw = shockwaves[i];
+            sw.r += (sw.maxR - sw.r) * Math.min(1, dt * 11);
+            sw.alpha -= dt * 2.1;
+            if (sw.alpha <= 0) shockwaves.splice(i, 1);
+        }
+
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+            const ft = floatingTexts[i];
+            ft.y += ft.vy * dt;
+            ft.life -= dt;
+            ft.alpha = Math.max(0, ft.life);
+            if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+
+        const targetCamX = player.x + player.w / 2 - width * 0.36;
+        const targetCamY = player.y + player.h / 2 - height * 0.54;
+        gameState.camera.x += (targetCamX - gameState.camera.x) * Math.min(1, dt * 9);
+        gameState.camera.y += (targetCamY - gameState.camera.y) * Math.min(1, dt * 7);
+
+        updateHUD();
+    }
+
+    // =========================================================================
+    // 7. STORY CUTSCENE RENDERER & MAIN WORLD RENDERING ENGINE
+    // =========================================================================
+    function drawCutsceneNinja(x, y, facing, scale, posture, hasGlitchTattoos, alpha = 1) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(x, y);
+        ctx.scale(facing * scale, scale);
+
+        if (posture === 'KNEELING') {
+            ctx.translate(0, 14);
+            ctx.rotate(-0.28);
+        }
+
+        // Flowing headband tails
+        const wave = Math.sin(gameState.time * 12) * 5;
+        ctx.strokeStyle = posture === 'KNEELING' ? '#dc2626' : '#0f172a';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-6, -24);
+        ctx.quadraticCurveTo(-22, -26 + wave, -34, -18 - wave);
+        ctx.stroke();
+
+        // Body & Cowl
+        ctx.fillStyle = '#07080e';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(-12, -16, 24, 28, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        // Legs
+        if (posture === 'KNEELING') {
+            ctx.fillRect(-12, 10, 22, 10);
+        } else {
+            ctx.fillRect(-10, 12, 8, 22);
+            ctx.fillRect(3, 12, 8, 22);
+        }
+
+        // Head
+        ctx.beginPath();
+        ctx.arc(0, -24, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Eye slit
+        ctx.fillStyle = hasGlitchTattoos ? '#00f5ff' : (posture === 'KNEELING' ? '#ff0a2b' : '#ffffff');
+        ctx.fillRect(2, -26, 8, 3);
+
+        // Glitch Tattoos when corrupted
+        if (hasGlitchTattoos) {
+            for (let i = 0; i < 16; i++) {
+                ctx.fillStyle = RGB_PALETTE[(i + Math.floor(gameState.time * 24)) % RGB_PALETTE.length];
+                ctx.fillRect(
+                    (Math.random() - 0.5) * 20,
+                    -32 + Math.random() * 44,
+                    4 + Math.random() * 6,
+                    3 + Math.random() * 4
+                );
+            }
+        }
+
+        // Katana
+        ctx.save();
+        if (posture === 'KNEELING') {
+            ctx.rotate(0.45);
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(10, 14, 22, 3);
+        } else if (posture !== 'UNARMED') {
+            ctx.rotate(-0.42);
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(4, -16, 46, 3.5);
+            ctx.fillStyle = '#ffd500';
+            ctx.fillRect(2, -20, 3, 11);
+        }
+        ctx.restore();
+
+        ctx.restore();
+    }
+
+    function renderStoryCutscene() {
+        if (width <= 0 || height <= 0 || canvas.width <= 0 || canvas.height <= 0) return;
+
+        const slide = storyState.activeSlides[storyState.slideIndex];
+        const slideDur = storyState.totalDuration / storyState.activeSlides.length;
+        const slideProgress = Math.min(1, storyState.timer / slideDur);
+        const cx = width / 2;
+        const groundY = height * 0.62;
+
+        // Cinematic Video Camera Slow Zoom & Pan
+        ctx.save();
+        const camZoom = 1.0 + slideProgress * 0.08;
+        const camPanX = Math.sin(storyState.elapsedVideo * 0.35) * 18;
+        ctx.translate(cx + camPanX, height * 0.5);
+        ctx.scale(camZoom, camZoom);
+        ctx.translate(-cx, -height * 0.5);
+
+        const voidScenes = ['CORRUPTION', 'AWAKEN_SCARED', 'TATTOO_DISCOVERY', 'AWAKEN', 'CORE_SHATTER'];
+        if (voidScenes.includes(slide.scene)) {
+            renderBackgroundVoid();
+        } else {
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+            skyGrad.addColorStop(0, '#090208');
+            skyGrad.addColorStop(0.65, '#1f050d');
+            skyGrad.addColorStop(1, '#040206');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, width, height);
+
+            // Giant Crimson Eclipse Moon
+            ctx.save();
+            ctx.fillStyle = '#dc2626';
+            ctx.shadowColor = '#ff0a2b';
+            ctx.shadowBlur = 50;
+            ctx.beginPath();
+            ctx.arc(cx, groundY - 125, 95, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // Temple Rooftop Silhouette
+            ctx.fillStyle = '#07070c';
+            ctx.fillRect(cx - 280, groundY, 560, 24);
+            ctx.beginPath();
+            ctx.moveTo(cx - 310, groundY);
+            ctx.lineTo(cx - 270, groundY - 14);
+            ctx.lineTo(cx + 270, groundY - 14);
+            ctx.lineTo(cx + 310, groundY);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        if (slide.scene === 'STANDOFF') {
+            drawCutsceneNinja(cx - 85, groundY - 34, 1, 1.45, 'READY', false);
+            drawCutsceneNinja(cx + 85, groundY - 34, -1, 1.45, 'READY', false);
+            // Floating stolen Shadow Scroll between them
+            const bob = Math.sin(gameState.time * 4) * 5;
+            ctx.fillStyle = '#ffd500';
+            ctx.fillRect(cx + 42, groundY - 62 + bob, 18, 6);
+        } else if (slide.scene === 'CLASH') {
+            const clashOffset = Math.sin(gameState.time * 18) * 3;
+            drawCutsceneNinja(cx - 48 + clashOffset, groundY - 34, 1, 1.45, 'READY', false);
+            drawCutsceneNinja(cx + 48 - clashOffset, groundY - 34, -1, 1.45, 'READY', false);
+
+            ctx.save();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3;
+            for (let i = 0; i < 8; i++) {
+                const ang = gameState.time * 9 + (i * Math.PI) / 4;
+                const len = 18 + Math.random() * 26;
+                ctx.beginPath();
+                ctx.moveTo(cx, groundY - 56);
+                ctx.lineTo(cx + Math.cos(ang) * len, groundY - 56 + Math.sin(ang) * len);
+                ctx.stroke();
+            }
+            ctx.restore();
+        } else if (slide.scene === 'DEFEAT') {
+            drawCutsceneNinja(cx - 56, groundY - 34, 1, 1.45, 'KNEELING', false);
+            drawCutsceneNinja(cx + 68, groundY - 34, -1, 1.45, 'READY', false);
+
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.ellipse(cx - 46, groundY - 1, 44, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            for (let i = 0; i < 12; i++) {
+                const dropY = (groundY - 40) + ((gameState.time * 90 + i * 19) % 40);
+                ctx.fillRect(cx - 60 + (i * 5) % 28, dropY, 3, 6);
+            }
+        } else if (slide.scene === 'RIVAL_MOCK') {
+            drawCutsceneNinja(cx - 70, groundY - 34, 1, 1.45, 'KNEELING', false);
+            drawCutsceneNinja(cx + 60, groundY - 34, -1, 1.45, 'READY', false);
+
+            ctx.save();
+            ctx.fillStyle = 'rgba(10, 4, 14, 0.9)';
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(cx - 10, groundY - 145, 210, 36, 8);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = 'bold 12px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('"FADE INTO NOTHINGNESS!"', cx + 95, groundY - 123);
+            ctx.restore();
+        } else if (slide.scene === 'CORRUPTION') {
+            drawCutsceneNinja(cx, groundY - 34, 1, 1.6, 'KNEELING', true);
+            for (let i = 0; i < 36; i++) {
+                const bx = cx + (Math.random() - 0.5) * 260;
+                const by = (groundY - 50) + (Math.random() - 0.5) * 180;
+                drawPhosphorMacroBlock(
+                    bx,
+                    by,
+                    12 + Math.random() * 48,
+                    6 + Math.random() * 18,
+                    RGB_PALETTE[i % RGB_PALETTE.length],
+                    2,
+                    0.85
+                );
+            }
+            renderScreenGlitchEffects();
+        } else if (slide.scene === 'AWAKEN_SCARED') {
+            const shake = (Math.random() - 0.5) * 8;
+            const lookDir = Math.sin(gameState.time * 9) > 0 ? 1 : -1;
+            drawCutsceneNinja(cx + shake, groundY - 38, lookDir, 1.65, 'READY', true);
+
+            ctx.save();
+            ctx.fillStyle = 'rgba(5, 2, 10, 0.9)';
+            ctx.strokeStyle = '#ff0a2b';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(cx - 180, groundY - 155, 360, 42, 10);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#ff0a2b';
+            ctx.font = 'bold 14px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('"WHERE IS ME?! HAAAAAAAA! SO SCARY!!!!"', cx, groundY - 129);
+            ctx.restore();
+
+            renderScreenGlitchEffects();
+        } else if (slide.scene === 'TATTOO_DISCOVERY') {
+            drawCutsceneNinja(cx, groundY - 38, 1, 1.75, 'READY', true);
+            for (let r = 1; r <= 3; r++) {
+                ctx.save();
+                ctx.strokeStyle = RGB_PALETTE[(r + Math.floor(gameState.time * 10)) % RGB_PALETTE.length];
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(cx, groundY - 45, 28 + r * 22 + Math.sin(gameState.time * 8) * 5, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+            renderScreenGlitchEffects();
+        } else if (slide.scene === 'AWAKEN') {
+            drawCutsceneNinja(cx, groundY - 38, 1, 1.7, 'READY', true);
+            renderScreenGlitchEffects();
+        } else if (slide.scene === 'CORE_SHATTER') {
+            drawCutsceneNinja(cx, groundY - 38, 1, 1.75, 'READY', true);
+            for (let i = 0; i < 42; i++) {
+                const ang = (i / 42) * Math.PI * 2 + gameState.time * 2;
+                const dist = 40 + ((gameState.time * 160 + i * 17) % 240);
+                drawPhosphorMacroBlock(
+                    cx + Math.cos(ang) * dist,
+                    groundY - 50 + Math.sin(ang) * dist * 0.6,
+                    18,
+                    10,
+                    RGB_PALETTE[i % RGB_PALETTE.length],
+                    2,
+                    0.9
+                );
+            }
+            renderScreenGlitchEffects();
+        } else if (slide.scene === 'RETURN_RIFT') {
+            for (let i = 0; i < 28; i++) {
+                drawPhosphorMacroBlock(
+                    cx - 95 + (Math.random() - 0.5) * 80,
+                    groundY - 115 + Math.random() * 115,
+                    14 + Math.random() * 42,
+                    8 + Math.random() * 20,
+                    RGB_PALETTE[i % RGB_PALETTE.length],
+                    2,
+                    0.85
+                );
+            }
+            drawCutsceneNinja(cx - 50, groundY - 38, 1, 1.55, 'READY', true);
+            drawCutsceneNinja(cx + 85, groundY - 34, -1, 1.45, 'READY', false);
+            renderScreenGlitchEffects();
+        } else if (slide.scene === 'REMATCH_STARE') {
+            const auraR = 38 + Math.sin(gameState.time * 14) * 6;
+            ctx.save();
+            ctx.strokeStyle = '#00f5ff';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(cx - 65, groundY - 40, auraR, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            drawCutsceneNinja(cx - 65, groundY - 38, 1, 1.6, 'READY', true);
+            drawCutsceneNinja(cx + 75 + (Math.random() - 0.5) * 4, groundY - 34, -1, 1.45, 'READY', false);
+        } else if (slide.scene === 'PHASE_DODGE') {
+            // Rival lunges forward while hero phases into translucent cyan/magenta glitch state
+            drawCutsceneNinja(cx - 45, groundY - 38, 1, 1.6, 'READY', true, 0.42);
+            drawCutsceneNinja(cx - 20, groundY - 34, -1, 1.45, 'READY', false, 1.0);
+            renderScreenGlitchEffects();
+        } else if (slide.scene === 'GLITCH_STRIKE') {
+            for (let t = 0; t < 5; t++) {
+                drawCutsceneNinja(cx - 90 + t * 38, groundY - 38, 1, 1.6, 'READY', true, 0.25 + t * 0.12);
+            }
+            drawCutsceneNinja(cx + 95, groundY - 34, 1, 1.45, 'KNEELING', false);
+
+            ctx.save();
+            ctx.strokeStyle = '#00f5ff';
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.moveTo(cx - 160, groundY - 110);
+            ctx.lineTo(cx + 180, groundY + 10);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#ff00e6';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(cx - 160, groundY - 102);
+            ctx.lineTo(cx + 180, groundY + 18);
+            ctx.stroke();
+            ctx.restore();
+
+            renderScreenGlitchEffects();
+        } else if (slide.scene === 'RIVAL_DEFEATED') {
+            drawCutsceneNinja(cx - 50, groundY - 40, 1, 1.65, 'READY', true);
+            drawCutsceneNinja(cx + 75, groundY - 34, -1, 1.45, 'KNEELING', false);
+            // Recovered Shadow Scroll at hero's feet
+            ctx.fillStyle = '#ffd500';
+            ctx.fillRect(cx - 12, groundY - 6, 22, 6);
+        } else if (slide.scene === 'FINAL_VICTORY') {
+            drawCutsceneNinja(cx - 45, groundY - 40, 1, 1.7, 'READY', true);
+            drawCutsceneNinja(cx + 75, groundY - 34, -1, 1.4, 'KNEELING', false);
+
+            ctx.save();
+            ctx.fillStyle = '#00ff9d';
+            ctx.shadowColor = '#00f5ff';
+            ctx.shadowBlur = 18;
+            ctx.font = 'bold 18px "Orbitron", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('GLITCH_POWER MASTERED // DUEL WON!', cx, groundY - 145);
+            ctx.restore();
+        }
+
+        ctx.restore(); // End cinematic video camera zoom/pan
+    }
+
+    function renderBackgroundVoid() {
+        ctx.fillStyle = '#030008';
+        ctx.fillRect(0, 0, width, height);
+
+        const tileSize = 18;
+        const cols = Math.ceil(width / tileSize) + 1;
+        const rows = Math.ceil(height / tileSize) + 1;
+        const tTick = Math.floor(gameState.time * 36);
+        for (let r = 0; r < rows; r += 2) {
+            for (let c = 0; c < cols; c += 2) {
+                const hash = Math.abs((c * 19 + r * 37 + tTick * 7));
+                if (hash % 3 === 0) continue;
+                ctx.fillStyle = RGB_PALETTE[hash % RGB_PALETTE.length];
+                ctx.globalAlpha = 0.28 + (hash % 4) * 0.1;
+                ctx.fillRect(c * tileSize, r * tileSize, tileSize * 1.9, tileSize * 1.6);
+            }
+        }
+        ctx.globalAlpha = 1;
+
+        for (const b of macroBlocks) {
+            if (Math.random() < b.flickerRate) {
+                b.color = RGB_PALETTE[Math.floor(Math.random() * RGB_PALETTE.length)];
+            }
+            const screenX = ((b.x - gameState.camera.x * b.parallax) % (width + 400) + (width + 400)) % (width + 400) - 200;
+            const screenY = ((b.y - gameState.camera.y * b.parallax * 0.5) % (height + 300) + (height + 300)) % (height + 300) - 150;
+            const jitterX = (Math.random() < 0.35) ? (Math.random() * 44 - 22) : 0;
+            drawPhosphorMacroBlock(screenX + jitterX, screenY, b.w, b.h, b.color, b.stripeWidth, 0.72);
+        }
+
+        for (const eye of voidEyes) {
+            const sx = ((eye.x - gameState.camera.x * eye.parallax) % (width + 300) + (width + 300)) % (width + 300) - 150;
+            const sy = ((eye.y - gameState.camera.y * eye.parallax * 0.5) % (height + 200) + (height + 200)) % (height + 200) - 100;
+            const blink = Math.sin(gameState.time * 2.4 + eye.blinkTimer) > -0.82;
+            if (!blink) continue;
+
+            const lookX = Math.max(-2, Math.min(2, ((player.x - gameState.camera.x) - sx) * 0.005));
+            ctx.save();
+            ctx.fillStyle = '#050002';
+            ctx.beginPath();
+            ctx.ellipse(sx + 8, sy, 22, 12, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ff0a2b';
+            ctx.shadowColor = '#ff0a2b';
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.ellipse(sx + lookX, sy, eye.size * 1.4, eye.size * 0.75, 0, 0, Math.PI * 2);
+            ctx.ellipse(sx + 16 + lookX, sy, eye.size * 1.4, eye.size * 0.75, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        ctx.save();
+        ctx.font = 'bold 13px "JetBrains Mono", monospace';
+        for (const w of horrorWhispers) {
+            if (Math.random() < 0.15) continue;
+            const sx = ((w.x - gameState.camera.x * w.parallax) % (width + 400) + (width + 400)) % (width + 400) - 200;
+            const sy = ((w.y - gameState.camera.y * w.parallax * 0.4) % (height + 200) + (height + 200)) % (height + 200) - 100;
+            ctx.fillStyle = `rgba(255, 10, 43, ${w.alpha})`;
+            ctx.fillText(w.text, sx + (Math.random() - 0.5) * 4, sy);
+        }
+        ctx.restore();
+    }
+
+    function renderGravityZone(gz) {
+        ctx.save();
+        const grad = ctx.createLinearGradient(gz.x, gz.y, gz.x, gz.y + gz.h);
+        grad.addColorStop(0, 'rgba(255, 0, 230, 0.22)');
+        grad.addColorStop(0.5, 'rgba(0, 24, 245, 0.08)');
+        grad.addColorStop(1, 'rgba(255, 0, 230, 0.22)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(gz.x, gz.y, gz.w, gz.h);
+
+        ctx.strokeStyle = 'rgba(255, 0, 230, 0.55)';
+        ctx.setLineDash([8, 6]);
+        ctx.lineWidth = 2;
+        ctx.strokeRect(gz.x, gz.y, gz.w, gz.h);
+        ctx.restore();
+    }
+
+    function renderPlatform(p) {
+        const solid = isPlatformSolid(p);
+        ctx.save();
+
+        if (!solid) {
+            ctx.strokeStyle = p.layer === 'A' ? 'rgba(0, 245, 255, 0.4)' : 'rgba(255, 0, 230, 0.4)';
+            ctx.setLineDash([6, 6]);
+            ctx.lineWidth = 2;
+            ctx.strokeRect(p.x, p.y, p.w, p.h);
+            ctx.restore();
+            return;
+        }
+
+        ctx.fillStyle = '#070812';
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+
+        const segW = 28;
+        for (let sx = p.x; sx < p.x + p.w; sx += segW) {
+            const w = Math.min(segW - 2, p.x + p.w - sx);
+            const col = p.layer === 'A'
+                ? (Math.random() < 0.2 ? '#00ff2a' : '#00f5ff')
+                : (p.layer === 'B'
+                    ? (Math.random() < 0.2 ? '#0018f5' : '#ff00e6')
+                    : RGB_PALETTE[Math.floor((sx + gameState.time * 120) / 30) % RGB_PALETTE.length]);
+            drawPhosphorMacroBlock(sx, p.y + 4, w, p.h - 6, col, 2, 0.78);
+        }
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(p.x, p.y, p.w, 3);
+        ctx.strokeStyle = p.layer === 'B' ? '#ff00e6' : '#00f5ff';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(p.x, p.y, p.w, p.h);
+        ctx.restore();
+    }
+
+    function renderHazard(h) {
+        const lethal = isHazardLethal(h);
+        ctx.save();
+
+        if (!lethal) {
+            ctx.strokeStyle = 'rgba(0, 255, 157, 0.35)';
+            ctx.setLineDash([4, 4]);
+            ctx.strokeRect(h.x, h.y, h.w, h.h);
+            ctx.fillStyle = 'rgba(0, 255, 157, 0.45)';
+            ctx.font = 'bold 9px "JetBrains Mono", monospace';
+            ctx.fillText('OK_200', h.x + 6, h.y + 15);
+            ctx.restore();
+            return;
+        }
+
+        drawPhosphorMacroBlock(h.x, h.y, h.w, h.h, '#f50018', 2, 0.9);
+        ctx.fillStyle = '#ff0a2b';
+        const spikeW = 12;
+        for (let sx = h.x; sx < h.x + h.w - 4; sx += spikeW) {
+            ctx.beginPath();
+            ctx.moveTo(sx, h.y + h.h);
+            ctx.lineTo(sx + spikeW / 2, h.y - 6);
+            ctx.lineTo(sx + spikeW, h.y + h.h);
+            ctx.closePath();
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    function renderShard(s) {
+        if (s.collected) return;
+        const bob = Math.sin(gameState.time * 5 + s.x * 0.05) * 6;
+        ctx.save();
+        ctx.translate(s.x, s.y + bob);
+        ctx.rotate(gameState.time * 2.2);
+
+        ctx.shadowColor = '#ffd500';
+        ctx.shadowBlur = 16;
+        ctx.fillStyle = '#ffd500';
+        ctx.beginPath();
+        ctx.moveTo(0, -12);
+        ctx.lineTo(10, 0);
+        ctx.lineTo(0, 12);
+        ctx.lineTo(-10, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-3, -3, 6, 6);
+        ctx.restore();
+    }
+
+    function renderExitPortal(ep) {
+        if (!ep) return;
+        ctx.save();
+        const cx = ep.x + ep.w / 2;
+        const cy = ep.y + ep.h / 2;
+
+        drawPhosphorMacroBlock(ep.x - 4, ep.y - 4, ep.w + 8, ep.h + 8, '#00ff2a', 2, 0.75);
+        ctx.fillStyle = '#03040a';
+        ctx.fillRect(ep.x + 4, ep.y + 4, ep.w - 8, ep.h - 8);
+
+        ctx.translate(cx, cy);
+        ctx.rotate(gameState.time * 3);
+        ctx.strokeStyle = '#00f5ff';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(-14, -14, 28, 28);
+        ctx.rotate(-gameState.time * 6);
+        ctx.strokeStyle = '#ff00e6';
+        ctx.strokeRect(-9, -9, 18, 18);
+        ctx.restore();
+    }
+
+    function renderNinjaAvatar() {
+        const cx = player.x + player.w / 2;
+        const cy = player.y + player.h / 2;
+
+        const stalkerX = cx - player.facing * 36 + Math.sin(gameState.time * 6) * 4;
+        const stalkerY = cy - 6 + Math.cos(gameState.time * 4) * 5;
+        ctx.save();
+        ctx.globalAlpha = 0.42;
+        ctx.fillStyle = '#050004';
+        ctx.beginPath();
+        ctx.ellipse(stalkerX, stalkerY, 13, 24, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ff0a2b';
+        ctx.fillRect(stalkerX + player.facing * 2 - 4, stalkerY - 10, 3, 2);
+        ctx.fillRect(stalkerX + player.facing * 2 + 2, stalkerY - 10, 3, 2);
+        ctx.restore();
+
+        for (let i = 0; i < player.trail.length; i++) {
+            const tr = player.trail[i];
+            ctx.save();
+            ctx.globalAlpha = (1 - i / player.trail.length) * 0.25;
+            ctx.fillStyle = i % 2 === 0 ? '#00ff2a' : '#ff00e6';
+            ctx.fillRect(tr.x + 4, tr.y + 4, player.w - 8, player.h - 6);
+            ctx.restore();
+        }
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(player.facing * player.scaleX, player.gravityDir * player.scaleY);
+
+        ctx.fillStyle = 'rgba(220, 20, 45, 0.34)';
+        ctx.beginPath();
+        ctx.arc(-2, -4, 24, 0, Math.PI * 2);
+        ctx.fill();
+
+        const wave1 = Math.sin(gameState.time * 14) * 4;
+        const wave2 = Math.cos(gameState.time * 12) * 5;
+        ctx.strokeStyle = '#111118';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(-6, -15);
+        ctx.quadraticCurveTo(-18, -17 + wave1, -28, -11 + wave2);
+        ctx.moveTo(-6, -13);
+        ctx.quadraticCurveTo(-16, -11 - wave1, -25, -5 - wave2);
+        ctx.stroke();
+
+        const stride = Math.sin(player.runCycle) * 7;
+        ctx.fillStyle = '#0b0c12';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1;
+
+        ctx.save();
+        ctx.translate(-3, 8);
+        ctx.rotate((-stride * 0.06));
+        ctx.fillRect(-4, 0, 7, 15);
+        ctx.strokeRect(-4, 0, 7, 15);
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(3, 8);
+        ctx.rotate((stride * 0.06));
+        ctx.fillRect(-3, 0, 7, 15);
+        ctx.strokeRect(-3, 0, 7, 15);
+        ctx.restore();
+
+        ctx.fillStyle = '#090a10';
+        ctx.beginPath();
+        ctx.roundRect(-10, -10, 20, 21, 4);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, -15, 10, 0, Math.PI * 2);
+        ctx.fillStyle = '#090a10';
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = '#00f5ff';
+        ctx.shadowBlur = 8;
+        ctx.fillRect(1, -17, 7, 2.5);
+        ctx.shadowBlur = 0;
+
+        for (let i = 0; i < glitchTattooNodes.length; i++) {
+            const node = glitchTattooNodes[i];
+            const col = RGB_PALETTE[(i + Math.floor(gameState.time * 28)) % RGB_PALETTE.length];
+            const jx = (Math.random() - 0.5) * 3.2;
+            const jy = (Math.random() - 0.5) * 2.2;
+            ctx.fillStyle = col;
+            ctx.fillRect(node.rx + jx, node.ry + jy, node.w, node.h);
+
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(node.rx + jx + 1, node.ry + jy + 1, node.w * 0.45, node.h * 0.45);
+        }
+
+        ctx.save();
+        ctx.rotate(-0.32);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-20, -13, 12, 3.5);
+        ctx.fillStyle = '#ffd500';
+        ctx.fillRect(-8, -16, 2.5, 9.5);
+        const bladeGrad = ctx.createLinearGradient(-5, -12, 26, -12);
+        bladeGrad.addColorStop(0, '#cbd5e1');
+        bladeGrad.addColorStop(0.7, '#ffffff');
+        bladeGrad.addColorStop(1, '#ff0a2b');
+        ctx.fillStyle = bladeGrad;
+        ctx.beginPath();
+        ctx.moveTo(-5, -13);
+        ctx.lineTo(26, -12);
+        ctx.lineTo(22, -9.5);
+        ctx.lineTo(-5, -10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        if (!player.grounded && player.vy * player.gravityDir < -60) {
+            ctx.fillStyle = player.jumpsRemaining === 0 ? '#00ff2a' : '#00f5ff';
+            ctx.beginPath();
+            ctx.moveTo(-6, 22);
+            ctx.lineTo(6, 22);
+            ctx.lineTo(0, 32 + Math.random() * 8);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        ctx.restore();
+    }
+
+    function renderScreenGlitchEffects() {
+        if (width <= 0 || height <= 0 || canvas.width <= 0 || canvas.height <= 0) return;
+
+        const px = player.x - gameState.camera.x + player.w / 2;
+        const py = player.y - gameState.camera.y + player.h / 2;
+        const darkGrad = ctx.createRadialGradient(px, py, 200, px, py, Math.max(width, height) * 0.9);
+        darkGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        darkGrad.addColorStop(0.75, 'rgba(2, 0, 5, 0.25)');
+        darkGrad.addColorStop(1, 'rgba(0, 0, 0, 0.65)');
+        ctx.fillStyle = darkGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        const hyper = gameState.admin.hyperGlitch;
+        const tearCount = hyper
+            ? (gameState.chromaticPulse > 0.1 ? 26 : 16)
+            : (gameState.chromaticPulse > 0.1 ? 12 : 6);
+        for (let i = 0; i < tearCount; i++) {
+            const sy = Math.floor(Math.random() * Math.max(1, height - 20));
+            const sh = Math.min(height - sy, 2 + Math.floor(Math.random() * (hyper ? 28 : 16)));
+            if (sh <= 0) continue;
+            const spread = hyper
+                ? (gameState.chromaticPulse > 0.1 ? 95 : 44)
+                : (gameState.chromaticPulse > 0.1 ? 48 : 18);
+            const offset = (Math.random() - 0.5) * spread;
+            ctx.drawImage(canvas, 0, sy, width, sh, offset, sy, width, sh);
+        }
+
+        const copyCount = hyper ? 18 : 6;
+        for (let i = 0; i < copyCount; i++) {
+            const bw = Math.min(width, 24 + Math.floor(Math.random() * 64));
+            const bh = Math.min(height, 12 + Math.floor(Math.random() * 36));
+            if (bw <= 0 || bh <= 0) continue;
+            const sx = Math.floor(Math.random() * Math.max(1, width - bw));
+            const sy = Math.floor(Math.random() * Math.max(1, height - bh));
+            const dx = Math.max(0, Math.min(width - bw, sx + (Math.random() - 0.5) * 90));
+            const dy = Math.max(0, Math.min(height - bh, sy + (Math.random() - 0.5) * 40));
+            ctx.drawImage(canvas, sx, sy, bw, bh, dx, dy, bw, bh);
+        }
+
+        const vhsY = (gameState.time * 140) % height;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+        ctx.fillRect(0, vhsY, width, 14);
+    }
+
+    function render() {
+        if (width <= 0 || height <= 0 || canvas.width <= 0 || canvas.height <= 0) return;
+
+        if (gameState.mode === 'STORY') {
+            renderStoryCutscene();
+            return;
+        }
+
+        renderBackgroundVoid();
+
+        ctx.save();
+        const shakeX = (Math.random() - 0.5) * gameState.camera.shake;
+        const shakeY = (Math.random() - 0.5) * gameState.camera.shake;
+        ctx.translate(-gameState.camera.x + shakeX, -gameState.camera.y + shakeY);
+
+        for (const gz of gravityZones) renderGravityZone(gz);
+        for (const p of platforms) renderPlatform(p);
+        for (const h of hazards) renderHazard(h);
+        for (const s of shards) renderShard(s);
+        renderExitPortal(exitPortal);
+
+        if (gameState.isEndless) {
+            drawPhosphorMacroBlock(gameState.endlessWallX - 300, -400, 300, 1600, '#f50018', 3, 0.88);
+        }
+
+        renderNinjaAvatar();
+
+        for (const pt of particles) {
+            ctx.save();
+            ctx.globalAlpha = pt.alpha;
+            ctx.fillStyle = pt.color;
+            ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+            ctx.restore();
+        }
+
+        for (const sw of shockwaves) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, sw.alpha);
+            ctx.strokeStyle = sw.color;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        ctx.font = 'bold 12px "JetBrains Mono", monospace';
+        for (const ft of floatingTexts) {
+            ctx.save();
+            ctx.globalAlpha = ft.alpha;
+            ctx.fillStyle = ft.color;
+            ctx.fillText(ft.text, ft.x, ft.y);
+            ctx.restore();
+        }
+
+        ctx.restore();
+        renderScreenGlitchEffects();
+    }
+
+    // =========================================================================
+    // 8. UI, HUD, ADMIN CONSOLE & MAIN LOOP
+    // =========================================================================
+    function updateHUD() {
+        const shardsEl = document.getElementById('hud-shards');
+        const layerEl = document.getElementById('hud-layer-label');
+        const stabPctEl = document.getElementById('hud-stability-pct');
+        const stabBarEl = document.getElementById('hud-stability-bar');
+        const glitchesEl = document.getElementById('hud-glitches');
+        const bloodEl = document.getElementById('hud-blood');
+
+        if (shardsEl) {
+            shardsEl.textContent = gameState.isEndless
+                ? `${gameState.shardsCollected}`
+                : `${gameState.shardsCollected} / ${gameState.totalShards}`;
+        }
+        if (layerEl) {
+            if (gameState.glitchState) {
+                layerEl.textContent = 'REALITY // LAYER_B [MAGENTA]';
+                layerEl.className = 'text-fuchsia-400 tracking-wider';
+            } else {
+                layerEl.textContent = 'REALITY // LAYER_A [CYAN]';
+                layerEl.className = 'text-cyan-400 tracking-wider';
+            }
+        }
+        const pct = Math.round(gameState.stability);
+        if (stabPctEl) stabPctEl.textContent = `${pct}%`;
+        if (stabBarEl) {
+            stabBarEl.style.width = `${pct}%`;
+            stabBarEl.className = gameState.glitchState
+                ? 'h-full bg-gradient-to-r from-fuchsia-500 to-rose-500 rounded-full transition-all duration-75 shadow-[0_0_10px_rgba(255,0,230,0.7)]'
+                : 'h-full bg-gradient-to-r from-cyan-400 to-emerald-400 rounded-full transition-all duration-75 shadow-[0_0_10px_rgba(0,245,255,0.6)]';
+        }
+        if (glitchesEl) glitchesEl.textContent = gameState.glitchesUsed;
+        if (bloodEl) bloodEl.textContent = totalBloodDrops;
+    }
+
+    function setMode(newMode) {
+        gameState.mode = newMode;
+        const hud = document.getElementById('hud');
+        const menu = document.getElementById('main-menu');
+        const vic = document.getElementById('victory-screen');
+        const touch = document.getElementById('touch-controls');
+        const story = document.getElementById('story-overlay');
+        const canvas3d = document.getElementById('story3dCanvas');
+
+        if (hud) hud.classList.toggle('hidden', newMode !== 'PLAYING');
+        if (menu) menu.classList.toggle('hidden', newMode !== 'MENU');
+        if (vic) vic.classList.toggle('hidden', newMode !== 'VICTORY');
+        if (story) story.classList.toggle('hidden', newMode !== 'STORY');
+        if (canvas3d) canvas3d.classList.toggle('hidden', newMode !== 'STORY');
+        if (touch) {
+            if (newMode === 'PLAYING') touch.classList.remove('hidden');
+            else touch.classList.add('hidden');
+        }
+    }
+
+    function openMainMenu() {
+        toggleAdminPanel(false);
+        setMode('MENU');
+    }
+
+    function showVictoryScreen(isCampaignComplete = false) {
+        setMode('VICTORY');
+        const sec = SECTORS[gameState.sectorIndex];
+        const titleEl = document.getElementById('vic-title');
+        const statsEl = document.getElementById('vic-stats');
+        const nextBtn = document.getElementById('btn-next-sector');
+        if (titleEl) {
+            const label = isCampaignComplete ? 'CAMPAIGN VICTORY!' : `${sec.name} CLEARED`;
+            titleEl.textContent = label;
+            titleEl.setAttribute('data-text', label);
+        }
+        if (statsEl) {
+            statsEl.innerHTML = isCampaignComplete
+                ? `
+                    <div class="text-emerald-300 font-bold">ALL 5 SECTORS CLEARED — RIVAL DEFEATED!</div>
+                    <div>DATA SHARDS RECOVERED: <b class="text-amber-300">${gameState.shardsCollected} / ${gameState.totalShards}</b></div>
+                    <div>REALITY SHIFTS EXECUTED: <b class="text-fuchsia-400">${gameState.glitchesUsed}</b></div>
+                    <div>STATUS: <b class="text-cyan-300">MASTER OF GLITCH_WORLD</b></div>
+                `
+                : `
+                    <div>DATA SHARDS RECOVERED: <b class="text-amber-300">${gameState.shardsCollected} / ${gameState.totalShards}</b></div>
+                    <div>REALITY SHIFTS EXECUTED: <b class="text-fuchsia-400">${gameState.glitchesUsed}</b></div>
+                    <div>SHINOBI STATUS: <b class="text-emerald-400">IMMORTAL // ONLINE</b></div>
+                `;
+        }
+        if (nextBtn) {
+            nextBtn.textContent = isCampaignComplete ? 'PLAY AGAIN ▶' : 'NEXT SECTOR ▶';
+        }
+    }
+
+    function populateSectorMenu() {
+        const grid = document.getElementById('sector-grid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        SECTORS.forEach((sec, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'text-left px-3 py-2.5 rounded-xl bg-slate-900/90 hover:bg-cyan-950/80 border border-slate-700 hover:border-cyan-400 text-xs font-bold text-slate-200 transition';
+            btn.textContent = sec.name;
+            btn.addEventListener('click', () => {
+                audio.init();
+                audio.startBGM();
+                loadSector(idx);
+                setMode('PLAYING');
+            });
+            grid.appendChild(btn);
+        });
+    }
+
+    function toggleAdminPanel(forceState = null) {
+        gameState.admin.open = forceState !== null ? forceState : !gameState.admin.open;
+        const panel = document.getElementById('admin-panel');
+        if (panel) panel.classList.toggle('hidden', !gameState.admin.open);
+    }
+
+    function toggleNoclip() {
+        gameState.admin.noclip = !gameState.admin.noclip;
+        const el = document.getElementById('adm-noclip-state');
+        if (el) {
+            el.textContent = gameState.admin.noclip ? 'ON' : 'OFF';
+            el.className = gameState.admin.noclip ? 'text-emerald-400' : 'text-slate-400';
+        }
+        spawnFloatingText(player.x, player.y - 22, gameState.admin.noclip ? 'NOCLIP: ON' : 'NOCLIP: OFF', '#00f5ff');
+    }
+
+    // Bind UI & Story Buttons
+    document.getElementById('btn-play-campaign')?.addEventListener('click', () => {
+        audio.init();
+        audio.startBGM();
+        startStoryIntro();
+    });
+
+    document.getElementById('btn-watch-story')?.addEventListener('click', () => {
+        audio.init();
+        audio.startBGM();
+        startStoryIntro();
+    });
+
+    document.getElementById('btn-story-next')?.addEventListener('click', () => {
+        audio.init();
+        advanceStorySlide(true);
+    });
+
+    document.getElementById('btn-story-pause')?.addEventListener('click', () => {
+        storyState.paused = !storyState.paused;
+        updateStoryUI();
+    });
+
+    document.getElementById('btn-story-cam-reset')?.addEventListener('click', () => {
+        story3d.userYaw = 0;
+        story3d.userPitch = 0;
+        story3d.userZoom = 0;
+    });
+
+    document.getElementById('story-timeline-track')?.addEventListener('click', (e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(0.999, (e.clientX - rect.left) / rect.width));
+        const slides = storyState.activeSlides;
+        const slideDur = storyState.totalDuration / slides.length;
+        storyState.elapsedVideo = ratio * storyState.totalDuration;
+        storyState.slideIndex = Math.min(slides.length - 1, Math.floor(storyState.elapsedVideo / slideDur));
+        storyState.timer = storyState.elapsedVideo - storyState.slideIndex * slideDur;
+        storyState.charCount = slides[storyState.slideIndex].text.length;
+        updateStoryUI();
+        triggerSceneAudio(slides[storyState.slideIndex].scene);
+    });
+
+    document.getElementById('btn-story-skip')?.addEventListener('click', () => {
+        audio.init();
+        if (storyState.isEnding) {
+            showVictoryScreen(true);
+        } else {
+            loadSector(0);
+            setMode('PLAYING');
+        }
+    });
+
+    document.getElementById('btn-play-endless')?.addEventListener('click', () => {
+        audio.init();
+        audio.startBGM();
+        startEndlessMode();
+        setMode('PLAYING');
+    });
+
+    document.getElementById('btn-audio')?.addEventListener('click', () => audio.toggle());
+
+    document.getElementById('btn-reset')?.addEventListener('click', () => {
+        if (gameState.isEndless) startEndlessMode();
+        else loadSector(gameState.sectorIndex);
+    });
+
+    document.getElementById('btn-menu')?.addEventListener('click', openMainMenu);
+    document.getElementById('btn-vic-menu')?.addEventListener('click', openMainMenu);
+
+    document.getElementById('btn-next-sector')?.addEventListener('click', () => {
+        if (gameState.sectorIndex === SECTORS.length - 1) {
+            startStoryIntro();
+        } else {
+            loadSector((gameState.sectorIndex + 1) % SECTORS.length);
+            setMode('PLAYING');
+        }
+    });
+
+    document.getElementById('btn-admin-toggle')?.addEventListener('click', () => toggleAdminPanel());
+    document.getElementById('btn-admin-close')?.addEventListener('click', () => toggleAdminPanel(false));
+    document.getElementById('adm-noclip')?.addEventListener('click', toggleNoclip);
+
+    document.getElementById('adm-hyperglitch')?.addEventListener('click', () => {
+        gameState.admin.hyperGlitch = !gameState.admin.hyperGlitch;
+        const el = document.getElementById('adm-hyperglitch-state');
+        if (el) {
+            el.textContent = gameState.admin.hyperGlitch ? 'ON' : 'OFF';
+            el.className = gameState.admin.hyperGlitch ? 'text-emerald-400' : 'text-slate-400';
+        }
+    });
+
+    document.getElementById('adm-inf-stability')?.addEventListener('click', () => {
+        gameState.admin.infStability = !gameState.admin.infStability;
+        const el = document.getElementById('adm-stability-state');
+        if (el) {
+            el.textContent = gameState.admin.infStability ? 'ON' : 'OFF';
+            el.className = gameState.admin.infStability ? 'text-emerald-400' : 'text-slate-400';
+        }
+    });
+
+    document.getElementById('adm-blood-tsunami')?.addEventListener('click', () => {
+        for (let i = 0; i < 14; i++) {
+            spawnBloodBurst(
+                gameState.camera.x + Math.random() * width,
+                gameState.camera.y + Math.random() * height * 0.6,
+                16
+            );
+        }
+        gameState.chromaticPulse = 1.0;
+        gameState.camera.shake = 12;
+        updateHUD();
+    });
+
+    document.getElementById('adm-corrupt-world')?.addEventListener('click', () => {
+        const layers = ['A', 'B', 'BOTH'];
+        platforms.forEach(p => {
+            p.layer = layers[Math.floor(Math.random() * layers.length)];
+        });
+        gameState.chromaticPulse = 1.0;
+        spawnFloatingText(player.x, player.y - 24, 'REALITY_SCRAMBLED', '#ff00e6');
+    });
+
+    document.getElementById('adm-collect-all')?.addEventListener('click', () => {
+        shards.forEach(s => {
+            if (!s.collected) {
+                s.collected = true;
+                gameState.shardsCollected++;
+                spawnParticles(s.x, s.y, '#ffd500', 14, 200);
+            }
+        });
+        audio.sfxShard();
+        updateHUD();
+    });
+
+    document.getElementById('adm-skip-sector')?.addEventListener('click', () => {
+        if (gameState.isEndless) {
+            player.x += 1200;
+            extendEndlessChunks();
+        } else {
+            loadSector((gameState.sectorIndex + 1) % SECTORS.length);
+        }
+    });
+
+    // Mobile Touch Controls
+    const bindTouch = (id, onDown, onUp) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('touchstart', (e) => { e.preventDefault(); onDown(); }, { passive: false });
+        if (onUp) {
+            el.addEventListener('touchend', (e) => { e.preventDefault(); onUp(); }, { passive: false });
+        }
+    };
+    bindTouch('touch-left', () => { keys.left = true; player.facing = -1; }, () => { keys.left = false; });
+    bindTouch('touch-right', () => { keys.right = true; player.facing = 1; }, () => { keys.right = false; });
+    bindTouch('touch-jump', handleJumpPress, handleJumpRelease);
+    bindTouch('touch-glitch', triggerRealityGlitch);
+    bindTouch('touch-dash', triggerPhaseDash);
+
+    // Main Animation Loop
+    let lastTimestamp = 0;
+    function gameLoop(timestamp) {
+        if (!lastTimestamp) lastTimestamp = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+        lastTimestamp = timestamp;
+
+        if (gameState.mode === 'PLAYING') {
+            updatePhysics(dt);
+        } else if (gameState.mode === 'STORY') {
+            gameState.time += dt;
+            if (!storyState.paused) {
+                storyState.timer += dt;
+                storyState.elapsedVideo += dt;
+
+                const slides = storyState.activeSlides;
+                const slide = slides[storyState.slideIndex];
+                const slideDur = storyState.totalDuration / slides.length; // 7.5s per intro slide = 60s total
+
+                if (storyState.charCount < slide.text.length) {
+                    storyState.charCount = Math.min(slide.text.length, storyState.charCount + dt * 26);
+                }
+
+                if (storyState.timer >= slideDur) {
+                    advanceStorySlide(true);
+                } else {
+                    updateStoryUI();
+                }
+            }
+        } else {
+            gameState.time += dt;
+        }
+
+        render();
+        requestAnimationFrame(gameLoop);
+    }
+
+    window.addEventListener('load', () => {
+        initMacroBlocks();
+        initNinjaTattoos();
+        populateSectorMenu();
+        loadSector(0);
+        // Auto-start the 2-minute 3D cinematic story video on load!
+        startStoryIntro();
+        requestAnimationFrame(gameLoop);
+    });
+    </script>
+</body>
+</html>
